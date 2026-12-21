@@ -72,6 +72,13 @@ curl --header "Content-Type: application/json" \
 
 > NB : Le binding manuel ne fonctionne que sur un pod en attente d'assignation (état Pending, nodeName vide).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **`nodeName` contourne entièrement le scheduler** : le kubelet du nœud désigné prend le Pod directement. Si le nœud n'a pas les ressources nécessaires, le Pod est **rejeté** par le kubelet (statut `OutOfcpu`, `OutOfmemory`…) au lieu d'être replanifié ailleurs. La documentation recommande plutôt `nodeSelector` ou la node affinity.
+- **Le sous-ressource `binding`** (`POST /api/v1/namespaces/<ns>/pods/<pod>/binding`) est toujours celui qu'utilise le scheduler. Avec un API Server sécurisé, la requête `curl` doit être authentifiée (certificat client ou jeton, en HTTPS sur le port 6443), ou passer par `kubectl proxy`.
+- **Scheduling gates** (GA en v1.30) : `spec.schedulingGates` permet de garder volontairement un Pod en `Pending` (statut `SchedulingGated`) jusqu'à ce qu'un contrôleur retire la *gate*. C'est une alternative propre au scheduling manuel quand on doit attendre une condition externe.
+- **Modifier le placement d'un Pod existant** : la seule méthode autorisée est le *binding* tant que le Pod n'est pas planifié. Une fois planifié, il faut supprimer et recréer le Pod (`kubectl replace --force -f`).
+
 ### À retenir
 
 - Le champ **`nodeName`** contrôle l'assignation d'un pod à un nœud ; vide, il laisse le scheduler décider.

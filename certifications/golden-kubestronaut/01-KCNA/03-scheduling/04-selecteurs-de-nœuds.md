@@ -75,6 +75,14 @@ Les node selectors sont **simples et efficaces**, mais **limités à une corresp
 
 → Pour ces cas avancés (logique OU, NON, opérateurs), utiliser la **node affinity / anti-affinity**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Labels de nœuds standards** posés automatiquement par le kubelet : `kubernetes.io/hostname`, `kubernetes.io/os`, `kubernetes.io/arch`, et sur le cloud `topology.kubernetes.io/zone`, `topology.kubernetes.io/region`, `node.kubernetes.io/instance-type`. Ils peuvent servir directement dans un `nodeSelector` (ex. `kubernetes.io/os: linux`).
+- **Plusieurs labels** : un `nodeSelector` peut contenir plusieurs paires clé/valeur, combinées par un **ET** (pas de OU ni de NON, d'où la node affinity).
+- **Si aucun nœud ne correspond**, le Pod reste en **`Pending`** avec un événement `FailedScheduling` (`0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector`).
+- **Voir les labels** : `kubectl get nodes --show-labels` ou `kubectl get nodes -L size`.
+- **Labels réservés** : par sécurité, le kubelet ne peut pas s'attribuer lui-même des labels sous le préfixe `node-restriction.kubernetes.io/` (plugin d'admission `NodeRestriction`), ce qui permet de les utiliser pour isoler des charges sensibles.
+
 ### À retenir
 
 - Le **`nodeSelector`** (dans la spec du pod) restreint le pod aux nœuds portant un **label** donné.

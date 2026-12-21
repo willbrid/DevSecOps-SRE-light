@@ -21,9 +21,8 @@ Le composant central est le **kube-apiserver** : point de contact principal pour
 ### L'Authentification (« Qui peut accéder ? »)
 
 Méthodes de contrôle d'accès à l'API server :
-- Fichiers statiques avec **identifiants et mots de passe** ;
-- **Tokens** et **certificats** ;
-- Fournisseurs d'authentification **externes** (ex. **LDAP**) ;
+- **Tokens** (fichier statique de tokens, tokens de bootstrap) et **certificats clients X.509** ;
+- Fournisseurs d'identité **externes** via **OIDC** ou **webhook** (qui peuvent s'appuyer sur un annuaire **LDAP**) ;
 - **Service accounts** pour les interactions **machine-à-machine**.
 
 ### L'Autorisation (« Quelles actions ? »)
@@ -45,11 +44,20 @@ Toutes les communications entre les composants essentiels du cluster sont **séc
 - **Par défaut**, les pods d'un cluster peuvent communiquer **librement** entre eux.
 - Pour renforcer la sécurité, on met en place des **network policies** qui **restreignent les communications** entre pods.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Fichiers de mots de passe supprimés** : l'authentification par fichier statique de mots de passe (`--basic-auth-file`) a été **supprimée** en v1.19 ; elle a été retirée de la liste des méthodes.
+- **LDAP n'est pas intégré directement** : Kubernetes s'appuie sur **OIDC** (configuration structurée `--authentication-config`, GA en v1.34) ou sur un **webhook** d'authentification, qui peuvent eux-mêmes interroger un annuaire LDAP (ex. Dex, Keycloak).
+- **Admission** : après l'authentification et l'autorisation, les requêtes passent par les **contrôleurs d'admission** (mutation puis validation), dont **Pod Security Admission** (niveaux `privileged`, `baseline`, `restricted`), qui remplace les **PodSecurityPolicies supprimées en v1.25**, et les **ValidatingAdmissionPolicy** (CEL, GA en v1.30).
+- **Chiffrement au repos** : les Secrets ne sont chiffrés dans etcd que si `--encryption-provider-config` est configuré (provider **KMS v2** recommandé, GA en v1.29).
+- **Autres primitives** à connaître : `securityContext`, **seccomp** (`RuntimeDefault`), AppArmor (champ `appArmorProfile`, GA en v1.30), **audit logging** de l'API Server, et les **user namespaces** pour les Pods (`hostUsers: false`).
+- **TLS** : kube-proxy n'expose pas de service TLS propre ; ce sont ses connexions vers l'API Server qui sont chiffrées. Le kubelet sert, lui, une API HTTPS (port 10250).
+
 ### À retenir
 
 - La sécurité commence par les **hôtes** (root désactivé, clés SSH, pas de mot de passe).
 - Le **kube-apiserver** est le point central → deux axes : **authentification** (qui ?) et **autorisation** (quelles actions ?).
-- **Authentification** : mots de passe, tokens, certificats, LDAP, service accounts.
+- **Authentification** : tokens, certificats, OIDC/webhook (LDAP en arrière-plan), service accounts.
 - **Autorisation** : **RBAC** (principal), ABAC, webhooks.
 - **TLS** sécurise toutes les communications inter-composants.
 - **Network policies** : restreignent la communication entre pods (libre par défaut).

@@ -159,6 +159,14 @@ spec:
 
 Ce manifest illustre deux bénéfices clés : le **scaling indépendant** (`replicas` propre à `ratings`) et le **versioning** (`version: v3` pour `reviews`), impossibles dans le monolithe.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Images de Bookinfo** : les images réelles sont publiées sous `docker.io/istio/examples-bookinfo-<service>-<version>` (ex. `docker.io/istio/examples-bookinfo-reviews-v3:<version>`) ; les noms `bookinfo/reviews:java-v3` de l'exemple sont illustratifs.
+- **Labels recommandés** : la documentation Kubernetes recommande les labels `app.kubernetes.io/name` et `app.kubernetes.io/version`, et Istio utilise les labels `app` et `version` pour la télémétrie et le routage par version.
+- **Déploiement progressif** : pour tester une nouvelle version sur un segment d'utilisateurs, on combine plusieurs Deployments (v1, v2, v3) avec du **routage pondéré** (Istio `VirtualService`, ou `HTTPRoute` de **Gateway API**) ou un outil de livraison progressive (Argo Rollouts, Flagger).
+- **Sidecars natifs et modes sans sidecar** : les *cross-cutting concerns* peuvent être externalisés soit par des sidecars (natifs depuis Kubernetes v1.33), soit par un service mesh **sans sidecar** (Istio ambient, Cilium).
+- **Observabilité** : **OpenTelemetry** (projet CNCF incubé) est devenu le standard pour instrumenter les microservices (traces, métriques, logs).
+
 ### À retenir (synthèse)
 
 - **Monolithe** : toutes les fonctionnalités **déployées ensemble**, **tightly coupled**, **même code base**, **une seule DB** → risque global, scaling impossible par module, rigidité technologique. Risque de devenir un **« big ball of mud »**.

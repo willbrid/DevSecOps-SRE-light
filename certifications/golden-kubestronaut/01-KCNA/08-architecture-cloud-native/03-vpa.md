@@ -37,7 +37,7 @@ Le **VPA** ajuste CPU et mémoire selon la charge en temps réel : il **surveill
 | **Updater** | Compare la config actuelle du pod aux recommandations. En cas de différence, il **agit** (ex. **évince/evicts** le pod) pour appliquer les nouvelles allocations. |
 | **Admission Controller** | **Intercepte** les créations de nouveaux pods. Quand un pod est recréé (ex. après éviction), il **met à jour** sa config de ressources selon les recommandations du **recommender**. |
 
-> **Point important** : Kubernetes n'autorisait traditionnellement **pas** la modification directe des ressources d'un pod en cours d'exécution (d'où les évictions). **Depuis Kubernetes 1.28**, les **in-place updates** des ressources réduisent ou éliminent le besoin d'évictions.
+> **Point important** : Kubernetes n'autorisait traditionnellement **pas** la modification directe des ressources d'un pod en cours d'exécution (d'où les évictions). Le **redimensionnement en place** (*in-place resize*) des ressources CPU/mémoire d'un pod, introduit en alpha en v1.27, activé par défaut depuis la v1.33 et **GA en v1.35**, réduit ou élimine le besoin d'évictions (mode VPA `InPlaceOrRecreate`).
 
 #### Les modes de mise à jour (Update Policy Modes)
 
@@ -45,7 +45,7 @@ Le **VPA** ajuste CPU et mémoire selon la charge en temps réel : il **surveill
 |------|--------------|
 | **Off** | Fournit uniquement des **recommandations**, sans modifier les pods. **Intervention manuelle** requise pour appliquer. |
 | **Initial** | Applique automatiquement les ressources optimales **à la création** du pod, mais **ne modifie pas** les pods en cours. |
-| **Auto** | Applique automatiquement les ajustements **à la création ET pendant tout le cycle de vie** du pod. Avant la 1.28, ce mode nécessitait des **évictions**. Plus agressif, mais garantit une config optimale. |
+| **Auto** | Applique automatiquement les ajustements **à la création ET pendant tout le cycle de vie** du pod. Ce mode repose sur des **évictions** (équivalent du mode `Recreate`) ; le mode **`InPlaceOrRecreate`** tente d'abord un redimensionnement en place. Plus agressif, mais garantit une config optimale. |
 
 ### Déployer le VPA
 
@@ -62,27 +62,34 @@ Ce script déploie les composants VPA sous forme de **Deployments**, configure l
 
 Après déploiement des composants, créer un **objet VPA** ciblant le pod et définissant ses paramètres. Exemple avec le mode **`Off`** (recommandations seulement) :
 
-Le pod :
+Le Deployment (le VPA cible un **contrôleur** : Deployment, StatefulSet, DaemonSet…, et non un Pod isolé) :
 ```yaml
-apiVersion: v1
-kind: Pod
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   name: simple-webapp-color
-  labels:
-    name: simple-webapp-color
 spec:
-  containers:
-    - name: simple-webapp-color
-      image: simple-webapp-color
-      ports:
-        - containerPort: 8080
-  resources:
-    requests:
-      memory: "64Mi"
-      cpu: 250m
-    limits:
-      memory: "128Mi"
-      cpu: 500m
+  replicas: 2
+  selector:
+    matchLabels:
+      name: simple-webapp-color
+  template:
+    metadata:
+      labels:
+        name: simple-webapp-color
+    spec:
+      containers:
+        - name: simple-webapp-color
+          image: simple-webapp-color
+          ports:
+            - containerPort: 8080
+          resources:            # au niveau du conteneur
+            requests:
+              memory: "64Mi"
+              cpu: 250m
+            limits:
+              memory: "128Mi"
+              cpu: 500m
 ```
 
 L'objet VPA :
@@ -93,14 +100,14 @@ metadata:
   name: webapp-vpa
 spec:
   targetRef:
-    apiVersion: "v1"
-    kind: Pod
+    apiVersion: "apps/v1"
+    kind: Deployment
     name: simple-webapp-color
   updatePolicy:
     updateMode: "Off"
 ```
 
-Décomposition : **`targetRef`** (le pod ciblé) + **`updatePolicy.updateMode`** (le mode, ici `Off`).
+Décomposition : **`targetRef`** (le contrôleur ciblé) + **`updatePolicy.updateMode`** (le mode, ici `Off`).
 
 Voir les recommandations :
 ```bash
@@ -120,15 +127,24 @@ La sortie détaille les recommandations CPU/mémoire avec des bornes :
 | Action | Ajoute/retire des **replicas** | Ajuste **requests/limits** CPU/mémoire |
 | Activé par défaut ? | Oui (controller natif) | **Non** (à déployer manuellement) |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **In-place resize** : introduit en alpha en v1.27 (et non en v1.28), activé par défaut en v1.33 et **GA en v1.35**. Le VPA propose le mode **`InPlaceOrRecreate`**, qui redimensionne les Pods en place quand c'est possible et ne les évince qu'en dernier recours.
+- **Modes de mise à jour actuels** : `Off`, `Initial`, `Recreate`, `InPlaceOrRecreate` et `Auto` (`Auto` est historiquement équivalent à `Recreate`).
+- **Le VPA cible un contrôleur** (Deployment, StatefulSet, DaemonSet, ReplicaSet, Job, CronJob…), et non un Pod isolé ; de plus, `resources` se définit **dans chaque conteneur** (l'exemple a été corrigé). Depuis la v1.38, des ressources peuvent aussi être définies au niveau du Pod (`spec.resources`), mais le VPA gère les ressources des conteneurs.
+- **Contrôle fin** : `resourcePolicy.containerPolicies` (bornes `minAllowed`/`maxAllowed`, `controlledResources`, `controlledValues: RequestsOnly`).
+- **Installation** : en plus du script `vpa-up.sh`, un **chart Helm** officiel est disponible ; le VPA nécessite **metrics-server**.
+- **Incompatibilité** : ne pas combiner VPA et HPA sur la même métrique CPU/mémoire (le HPA peut utiliser des métriques personnalisées à la place).
+
 ### À retenir
 
 - Le **VPA** ajuste **verticalement** les ressources (CPU/mémoire) des pods selon l'usage réel — évite l'instabilité par manque de ressources.
 - Rappel : **requests** = garantie minimale (influence le scheduling) ; **limits** = plafond maximal.
 - **3 composants** : **Recommender** (suggère), **Updater** (applique, via éviction), **Admission Controller** (met à jour à la recréation).
 - **3 modes** : **Off** (recommandations seules), **Initial** (à la création), **Auto** (création + cycle de vie).
-- Depuis **Kubernetes 1.28** : **in-place updates** → moins d'évictions.
+- **In-place resize** (GA en v1.35) + mode VPA **`InPlaceOrRecreate`** → moins d'évictions.
 - Le VPA **n'est pas activé par défaut** → déploiement via le repo `kubernetes/autoscaler` (`./hack/vpa-up.sh`).
-- Objet VPA : **`targetRef`** (pod ciblé) + **`updatePolicy.updateMode`** ; consultation via **`kubectl describe vpa`** (Target, Lower/Upper Bound).
+- Objet VPA : **`targetRef`** (contrôleur ciblé, ex. Deployment) + **`updatePolicy.updateMode`** ; consultation via **`kubectl describe vpa`** (Target, Lower/Upper Bound).
 
 ### Liens utiles
 

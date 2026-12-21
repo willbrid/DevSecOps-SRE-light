@@ -22,3 +22,8 @@ Voici quelques points clés à retenir, organisés par thème.
 ### Gouvernance
 
 - **Organisation servant d'organe de gouvernance du projet Kubernetes** : la **CNCF** (Cloud Native Computing Foundation).
+
+### Mises à jour par rapport à la documentation officielle
+
+- Les réponses restent valables. Précision : Flux v2 et Argo CD prennent en charge le **multi-tenancy** et le **multi-cluster** ; la limite « un dépôt / un namespace » ne concernait que Flux v1 (archivé).
+- **Flux** et **Argo CD** sont tous deux des projets **CNCF graduated**.

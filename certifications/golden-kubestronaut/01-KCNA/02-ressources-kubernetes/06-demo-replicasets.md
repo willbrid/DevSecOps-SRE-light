@@ -124,6 +124,13 @@ kubectl scale replicaset myapp-replicaset --replicas=2
 
 Réduit à 2 pods ; les pods excédentaires passent en `Terminating`.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Champ `metadata.name` dans le template** : il est **ignoré**. Les Pods reçoivent un nom généré à partir du ReplicaSet (`myapp-replicaset-xxxxx`). On peut donc l'omettre.
+- **Adoption et `ownerReferences`** : un Pod géré (ou adopté) porte une `ownerReference` vers son ReplicaSet. Un Pod « orphelin » portant les bons labels est adopté s'il manque des réplicas, ou supprimé s'il y en a trop (comme dans la démo).
+- **Labels contrôlés à l'avance** : pour éviter les adoptions accidentelles, utiliser des labels spécifiques à l'application (ex. `app.kubernetes.io/name`), recommandés par la documentation.
+- **En pratique** : la documentation recommande d'utiliser un **Deployment** plutôt qu'un ReplicaSet seul. Les comportements démontrés (auto-réparation, suppression du surplus) restent identiques sous un Deployment.
+
 ### À retenir
 
 - Le ReplicaSet assure le maintien constant du nombre de pods : **auto-réparation** (recrée les pods supprimés) et **contrôle du surplus** (supprime les pods en trop).

@@ -47,6 +47,12 @@ Une stratégie GitOps offre de nombreux avantages, surtout pour la **disaster re
 
 → Cette approche **minimise les risques**, améliore l'**efficacité opérationnelle** et assure une **reprise plus rapide** face aux perturbations imprévues.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Avec **GitOps**, la partie CD passe le plus souvent en mode **pull** : un agent dans le cluster (Argo CD, Flux) applique les changements, au lieu d'un pipeline externe qui pousse avec des credentials du cluster. Le CD push-based décrit ici reste possible.
+- Distinguer **Continuous Delivery** (déploiement en production après une validation manuelle) et **Continuous Deployment** (déploiement en production entièrement automatique).
+- Pour réduire les risques en production, on combine souvent le CD avec la **progressive delivery** (canary, blue/green) via **Argo Rollouts** ou **Flagger**.
+
 ### À retenir
 
 - Les **releases manuelles** traditionnelles sont **lentes, sujettes aux erreurs** et risquées.

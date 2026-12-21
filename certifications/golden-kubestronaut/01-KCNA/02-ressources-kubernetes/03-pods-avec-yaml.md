@@ -74,6 +74,14 @@ kubectl describe pod myapp-pod
 
 Affiche des informations détaillées : heure de création, labels, nœud, IP, état des conteneurs (`State: Running`, `Ready: True`), conditions (`Initialized`, `Ready`, `PodScheduled`) et **Events** (Scheduled → MountVolume → Pulling/Pulled → Created → Started).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Conditions du Pod** : en plus de `PodScheduled`, `Initialized`, `ContainersReady` et `Ready`, `kubectl describe` affiche **`PodReadyToStartContainers`** (stable depuis la v1.37).
+- **Extension `.yml` ou `.yaml`** : les deux sont acceptées ; la documentation officielle utilise `.yaml`.
+- **Validation côté serveur** : depuis la v1.27 (GA), kubectl utilise par défaut `--validate=strict`, qui **rejette les champs inconnus ou dupliqués** (ex. faute de frappe comme `contianers`).
+- **Explorer le schéma** : `kubectl explain pod.spec.containers` affiche la documentation de chaque champ.
+- **Générer un squelette** : `kubectl run nginx --image nginx --dry-run=client -o yaml > pod.yaml`.
+
 ### À retenir
 
 - Tout fichier YAML Kubernetes doit inclure les **4 champs** : `apiVersion`, `kind`, `metadata`, `spec`.

@@ -9,9 +9,11 @@ Sur l'hôte Docker :
 **1.** Créer/éditer le fichier **`/etc/docker/daemon.json`** pour exposer l'endpoint de métriques :
 ```json
 {
-  "metrics-addr": "127.0.0.1:9323",
+  "metrics-addr": "127.0.0.1:9323"
 }
 ```
+
+> Avec `127.0.0.1`, l'endpoint n'est joignable que **localement**. Pour qu'un serveur Prometheus **distant** le scrape, écouter sur l'IP de l'hôte (ex. `"0.0.0.0:9323"`) et protéger le port par firewall.
 
 **2.** Redémarrer Docker :
 ```bash
@@ -37,12 +39,11 @@ scrape_configs:
 
 **cAdvisor** est un outil puissant pour collecter des métriques **spécifiques aux conteneurs** : usage CPU, consommation mémoire, nombre de processus, uptime.
 
-**1.** Créer un fichier **`docker-compose.yml`** (basé sur la doc officielle cAdvisor) :
+**1.** Créer un fichier **`compose.yaml`** (ou `docker-compose.yml`) (basé sur la doc officielle cAdvisor) :
 ```yaml
-version: '3.4'
 services:
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor
+    image: ghcr.io/google/cadvisor:<version>   # gcr.io/cadvisor/cadvisor pour les versions < v0.53.0
     container_name: cadvisor
     privileged: true
     devices:
@@ -59,7 +60,7 @@ services:
 
 **2.** Démarrer cAdvisor :
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 **3.** Vérifier la collecte des métriques (endpoint sur le **port 8080**) :
@@ -88,11 +89,19 @@ scrape_configs:
 
 > **Recommandation** : utiliser les **Docker engine metrics** pour une vue globale de l'hôte, et **cAdvisor** pour l'analyse approfondie de chaque conteneur. Ajuster la config Prometheus en conséquence.
 
+### Mises à jour par rapport à la documentation officielle
+
+- L'image **cAdvisor** est publiée sur **`ghcr.io/google/cadvisor`** à partir de **v0.53.0** (`gcr.io/cadvisor/cadvisor` pour les versions antérieures) ; l'image Docker Hub `google/cadvisor` est dépréciée. Toujours fixer un **tag de version** précis.
+- L'exemple `daemon.json` contenait une **virgule finale** (JSON invalide, Docker refusait de démarrer) : corrigé.
+- Avec **Docker Compose v2**, la commande est `docker compose` (et non plus `docker-compose`, v1 abandonné), et le champ `version:` est **obsolète** (ignoré) : il a été retiré de l'exemple.
+- Les métriques du Docker Engine (`metrics-addr`) ne sont plus expérimentales ; pour un scraping distant, l'endpoint doit écouter sur une IP joignable, pas sur `127.0.0.1`.
+- Dans **Kubernetes**, on ne déploie pas cAdvisor séparément : il est **intégré au kubelet** (endpoint `/metrics/cadvisor`).
+
 ### À retenir
 
 - Pour monitorer les conteneurs, on étend Prometheus avec **deux sources** : le **Docker engine** (port **9323**) et **cAdvisor** (port **8080**).
 - **Docker engine metrics** : activées via `/etc/docker/daemon.json` (`metrics-addr`) → vue **globale** du moteur.
-- **cAdvisor** : déployé via Docker Compose (image `gcr.io/cadvisor/cadvisor`) → métriques **par conteneur** (CPU, mémoire, processus, uptime).
+- **cAdvisor** : déployé via Docker Compose (image `ghcr.io/google/cadvisor`, anciennement `gcr.io/cadvisor/cadvisor`) → métriques **par conteneur** (CPU, mémoire, processus, uptime).
 - Dans les deux cas : vérifier l'endpoint `/metrics` avec `curl`, puis ajouter un **job** dans `scrape_configs` de Prometheus.
 - **Docker engine = vue d'ensemble** ; **cAdvisor = détail par conteneur**.
 

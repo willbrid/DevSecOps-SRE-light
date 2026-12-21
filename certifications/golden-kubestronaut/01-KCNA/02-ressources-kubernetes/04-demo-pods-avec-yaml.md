@@ -81,6 +81,14 @@ Pour les détails complets (utiles pour le dépannage) :
 kubectl describe pod nginx
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **`create` vs `apply`** : les deux créent le Pod. `kubectl apply` est la méthode **déclarative** recommandée (elle enregistre la configuration appliquée et permet les mises à jour ultérieures).
+- **Server-Side Apply** (`kubectl apply --server-side`, GA) : le suivi des champs se fait côté API Server (*managedFields*), ce qui est plus fiable que l'annotation `last-applied-configuration`.
+- **Validation stricte** par défaut (`--validate=strict`, v1.27) : une erreur d'indentation qui produit un champ inconnu est **rejetée** au lieu d'être ignorée silencieusement.
+- **Modifier un Pod existant** : la plupart des champs de `spec` sont **immuables** (seuls l'image, `activeDeadlineSeconds`, les tolérances ajoutées et, depuis l'*in-place resize* GA, les ressources CPU/mémoire peuvent être modifiés). Sinon, il faut supprimer et recréer le Pod (`kubectl replace --force -f pod.yaml`).
+- **kuberc** (stable en v1.38) : le fichier `~/.kube/kuberc` permet de définir des alias et des options par défaut de kubectl.
+
 ### À retenir
 
 - Définir un pod en YAML est une **bonne pratique** : reproductibilité et clarté accrues.

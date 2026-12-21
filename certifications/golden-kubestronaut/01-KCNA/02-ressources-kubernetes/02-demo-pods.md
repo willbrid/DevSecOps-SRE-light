@@ -65,6 +65,15 @@ nginx   1/1     Running   0          2m28s   172.17.0.3   minikube   <none>
 
 Chaque pod reçoit sa **propre adresse IP interne** (ex. `172.17.0.3`), qui permet les communications réseau au sein du cluster.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Labels ajoutés par `kubectl run`** : le Pod reçoit le label `run=<nom>` (ex. `run=nginx`). C'est toujours le cas en v1.38.
+- **Adresse IP** : la plage `172.17.0.x` correspond au pilote Docker de Minikube. Sur un cluster réel, l'IP vient du plugin **CNI** (ex. `10.244.x.x` avec Flannel/Calico).
+- **Conditions du Pod** : `kubectl describe` affiche aussi **`PodReadyToStartContainers`** (stable depuis la v1.37), positionnée quand le sandbox et le réseau du Pod sont prêts, avant le pull des images.
+- **Colonnes de `-o wide`** : en plus de `NOMINATED NODE`, la sortie affiche **`READINESS GATES`**.
+- **Astuce** : `kubectl run nginx --image=nginx --dry-run=client -o yaml` génère le manifeste sans créer le Pod.
+- **Minikube** : le pilote `virtualbox` (IP `192.168.99.x`) a laissé la place, par défaut, au pilote **docker** (IP `192.168.49.x`).
+
 ### À retenir
 
 - Enchaînement des commandes clés : `kubectl run` (créer) → `kubectl get pods` (vérifier) → `kubectl describe pod` (inspecter) → `kubectl get pods -o wide` (vue détaillée).

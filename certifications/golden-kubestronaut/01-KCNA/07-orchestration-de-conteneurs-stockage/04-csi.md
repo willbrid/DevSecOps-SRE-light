@@ -41,6 +41,15 @@ Comprendre le CSI est essentiel pour l'orchestration de conteneurs et la gestion
 
 > **Le point commun (l'idée clé)** : ces trois interfaces sont des **standards** qui **découplent** une fonctionnalité (runtime, réseau, stockage) du **code source** de Kubernetes. Grâce à elles, Kubernetes n'a plus besoin de coder en dur le support de chaque fournisseur : n'importe quelle implémentation respectant l'interface fonctionne automatiquement, ce qui apporte **modularité, flexibilité** et évite le **vendor lock-in**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **CSI est GA dans Kubernetes depuis la v1.13** (2019), et c'est désormais le **seul** moyen d'ajouter un nouveau type de stockage : les plugins intégrés (*in-tree*) des clouds (`awsElasticBlockStore`, `azureDisk`, `gcePersistentDisk`, `cinder`, `vsphereVolume`…) ont été **supprimés** après la **migration CSI** (v1.25 à v1.31).
+- **Orchestrateurs** : Apache **Mesos** a été mis en sommeil (Apache Attic) et Cloud Foundry utilise peu CSI aujourd'hui ; Kubernetes et Nomad sont les principaux consommateurs. **rkt** (Rocket) est également abandonné.
+- **Architecture d'un pilote CSI** : un **contrôleur** (Deployment, avec des *sidecars* `external-provisioner`, `external-attacher`, `external-resizer`, `external-snapshotter`) et un **plugin de nœud** (DaemonSet, avec `node-driver-registrar`). Les objets `CSIDriver`, `CSINode` et `VolumeAttachment` décrivent les pilotes installés.
+- **RPC principaux** : `CreateVolume`/`DeleteVolume`, `ControllerPublishVolume` (attachement), `NodeStageVolume`/`NodePublishVolume` (montage sur le nœud), `CreateSnapshot`, `ControllerExpandVolume`.
+- **Fonctionnalités GA via CSI** : snapshots de volumes (`VolumeSnapshot`), extension de volumes, clonage, volumes éphémères en ligne, `VolumeAttributesClass` (modification des paramètres d'un volume, GA en v1.34).
+- **CRI et rkt** : dans le tableau, CRI est utilisé par containerd et CRI-O ; rkt n'est plus supporté.
+
 ### À retenir
 
 - Le **CSI** standardise l'interaction entre les **pilotes de stockage** et les orchestrateurs (Kubernetes, Cloud Foundry, Mesos), à l'image du **CRI** (runtime) et du **CNI** (réseau).

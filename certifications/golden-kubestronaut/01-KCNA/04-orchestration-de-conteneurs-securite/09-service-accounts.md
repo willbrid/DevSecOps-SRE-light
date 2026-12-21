@@ -118,6 +118,16 @@ metadata:
 
 > Le service account (`dashboard-sa`) doit **exister** avant la création du Secret.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Nettoyage des anciens tokens** : depuis la v1.30 (GA de `LegacyServiceAccountTokenCleanUp`), les Secrets de tokens hérités **non utilisés depuis un an** sont automatiquement marqués invalides puis supprimés.
+- **Token monté dans les Pods** : depuis la v1.22, le dossier `/var/run/secrets/kubernetes.io/serviceaccount` est un **volume projeté** contenant un token lié (expiration par défaut d'environ **1 h**, renouvelé automatiquement par le kubelet), et non plus un Secret.
+- **`kubectl create token`** : l'option `--duration` permet de choisir la durée (ex. `--duration=2h`), dans la limite fixée par l'API Server ; `--bound-object-kind`/`--bound-object-name` lie le token à un objet.
+- **Token lié au Pod et au nœud** : les tokens projetés contiennent le nom du Pod et du nœud sur lequel il tourne (informations ajoutées dans le JWT dans les versions récentes), et peuvent être liés directement à un nœud (`--bound-object-kind=Node`), ce qui limite leur réutilisation.
+- **`kubectl describe serviceaccount`** n'affiche plus de token depuis la v1.24 (aucun Secret créé automatiquement).
+- **Fédération d'identité** : l'API Server publie un document **OIDC discovery** (`/.well-known/openid-configuration`) ; les clouds peuvent faire confiance à ces tokens (ex. IRSA sur AWS, Workload Identity sur GKE).
+- **`automountServiceAccountToken`** peut aussi être défini sur l'objet **ServiceAccount** ; la valeur du Pod a la priorité.
+
 ### À retenir
 
 - **User account** (humains) vs **Service account** (machines/applications).

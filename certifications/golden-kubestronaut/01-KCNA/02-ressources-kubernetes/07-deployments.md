@@ -14,7 +14,7 @@ Lors du déploiement d'une application (ex. serveur web) avec plusieurs instance
 
 Le **Deployment** s'appuie sur des concepts fondamentaux, formant une hiérarchie :
 - **Pod** : encapsule une instance individuelle de l'application.
-- **ReplicaSet** (ou ReplicationController) : gère plusieurs Pods.
+- **ReplicaSet** : gère plusieurs Pods (le Deployment ne s'appuie que sur des ReplicaSets, jamais sur des ReplicationControllers).
 - **Deployment** : construction de **niveau supérieur** qui crée un ReplicaSet **et** orchestre les rolling updates, rollbacks et opérations **pause/resume**.
 
 > Deployment → crée un ReplicaSet → qui gère des Pods
@@ -67,11 +67,11 @@ kubectl get pods          # les Pods créés
 Exemple de sortie de `kubectl get deployments` :
 
 ```
-NAME                DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
-myapp-deployment    3         3         3            3           21s
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+myapp-deployment    3/3     3            3           21s
 ```
 
-Colonnes clés : **UP-TO-DATE** (instances à jour) et **AVAILABLE** (instances disponibles).
+Colonnes clés : **READY** (Pods prêts / désirés), **UP-TO-DATE** (instances à jour) et **AVAILABLE** (instances disponibles).
 
 ### Voir tous les objets d'un coup
 
@@ -79,7 +79,16 @@ Colonnes clés : **UP-TO-DATE** (instances à jour) et **AVAILABLE** (instances 
 kubectl get all
 ```
 
-Affiche le **Deployment** (`deploy/`), son **ReplicaSet** (`rs/`) et ses **Pods** (`po/`) associés — illustrant bien la hiérarchie automatique.
+Affiche le **Deployment** (`deployment.apps/`), son **ReplicaSet** (`replicaset.apps/`) et ses **Pods** (`pod/`) associés — illustrant bien la hiérarchie automatique.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Format de sortie actuel** : `kubectl get deployments` affiche les colonnes `READY  UP-TO-DATE  AVAILABLE  AGE` (les colonnes `DESIRED`/`CURRENT` ont disparu) et `kubectl get all` préfixe les objets par `deployment.apps/`, `replicaset.apps/` et `pod/` (les exemples ont été corrigés).
+- **Nom des Pods** : `<deployment>-<pod-template-hash>-<suffixe>`. Le hash identifie le ReplicaSet correspondant au template courant.
+- **Une seule vraie différence ?** Le `kind` change, mais un Deployment accepte aussi des champs absents du ReplicaSet : `strategy` (`RollingUpdate` par défaut, ou `Recreate`), `revisionHistoryLimit` (défaut **10**), `progressDeadlineSeconds` (défaut **600**), `minReadySeconds` et `paused`.
+- **Le Deployment ne gère que des ReplicaSets** : il ne crée jamais de ReplicationController (correction dans la hiérarchie ci-dessus).
+- **Création rapide** : `kubectl create deployment myapp --image=nginx --replicas=3`.
+- **`kubectl get all`** n'affiche **pas tous** les objets : seulement certains types courants (Pods, Services, Deployments, ReplicaSets, StatefulSets, DaemonSets, Jobs, HPA…). Les ConfigMaps, Secrets, Ingress, etc. n'y apparaissent pas.
 
 ### À retenir
 

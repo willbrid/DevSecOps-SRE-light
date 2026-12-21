@@ -13,7 +13,7 @@ Il y a **deux cibles principales** :
 **1. Les applications sur le cluster** : applications web, serveurs, ou tout service tournant sur Kubernetes.
 
 **2. Les composants au niveau du cluster** :
-- les éléments du **control plane** (API server, kube-scheduler, CoreDNS) ;
+- les éléments du **control plane** (API server, kube-scheduler, kube-controller-manager, etcd) et les add-ons comme **CoreDNS** ;
 - le **kubelet** (qui fournit des métriques au niveau conteneur, similaires à cAdvisor) ;
 - les métriques exposées par le conteneur **kube-state-metrics**.
 
@@ -39,10 +39,12 @@ Bien que Prometheus puisse être installé **manuellement** (en créant deployme
 
 **Helm** (le package manager de Kubernetes) simplifie le déploiement en regroupant tous les fichiers de config dans un **package unique** (le **Helm chart**) :
 ```bash
-helm install
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
 ```
 
-Les **Helm charts** sont des collections de **templates et fichiers YAML**, regroupés dans un dépôt pour un partage facile (comme partager du code sur GitHub/GitLab). Ici, on utilise le **Kube Prometheus Stack** du dépôt de la communauté Prometheus, qui inclut : **Alertmanager, Pushgateway et le Prometheus operator**.
+Les **Helm charts** sont des collections de **templates et fichiers YAML**, regroupés dans un dépôt pour un partage facile (comme partager du code sur GitHub/GitLab). Ici, on utilise le **Kube Prometheus Stack** du dépôt de la communauté Prometheus, qui inclut : le **Prometheus operator**, **Prometheus**, **Alertmanager**, **Grafana**, **node-exporter** et **kube-state-metrics** (la **Pushgateway** n'en fait pas partie : elle s'installe avec son propre chart `prometheus-pushgateway`).
 
 ### Le Prometheus Operator
 
@@ -144,6 +146,15 @@ La différence est ce qu'ils **en font** :
 - **metrics-server** : agrège en temps réel, léger, pour le **scaling** ;
 - **Prometheus** : scrape et **stocke** avec historique, pour le **monitoring et l'observabilité**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Le chart **kube-prometheus-stack** installe le Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter (DaemonSet) et kube-state-metrics, mais **pas la Pushgateway** (chart séparé `prometheus-pushgateway`). Le texte a été corrigé et la commande `helm install` complétée.
+- **CoreDNS** est un **add-on** du cluster, pas un composant du control plane ; les composants du control plane à scraper sont kube-apiserver, kube-scheduler, kube-controller-manager et etcd.
+- Les composants Kubernetes exposent leurs métriques sur `/metrics` au format Prometheus ; depuis **v1.37**, ils peuvent exposer des **native histograms** (beta).
+- Le kubelet expose `/metrics`, `/metrics/cadvisor`, `/metrics/resource` et `/metrics/probes`. Pour la mémoire, la métrique de référence (utilisée par le kubelet pour les évictions) est `container_memory_working_set_bytes` plutôt que `container_memory_usage_bytes`.
+- Le kubelet peut aussi obtenir les statistiques des conteneurs **via le CRI** (feature gate `PodAndContainerStatsFromCRI`) au lieu de cAdvisor : la chaîne « cAdvisor intégré au kubelet » reste le fonctionnement par défaut.
+- `metrics-server` et la Metrics API (`metrics.k8s.io`) restent la base de `kubectl top`, du HPA et du VPA.
+
 ### À retenir
 
 - Déployer Prometheus **sur le cluster** = colocalisation avec les apps + réutilisation de l'infra existante.
@@ -151,7 +162,7 @@ La différence est ce qu'ils **en font** :
 - Kubernetes n'expose pas nativement les métriques cluster → déployer **kube-state-metrics**.
 - Déployer le **node exporter** comme **DaemonSet** (un par nœud, auto sur les nouveaux nœuds).
 - La **service discovery** identifie automatiquement les targets à scraper via l'API Kubernetes.
-- Installation simplifiée via **Helm** + le **Kube Prometheus Stack** (Alertmanager, Pushgateway, Prometheus operator).
+- Installation simplifiée via **Helm** + le **Kube Prometheus Stack** (Prometheus operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics).
 - Le **Prometheus operator** étend l'API Kubernetes avec des abstractions de haut niveau : ressource **Prometheus**, **Alertmanager**, **ServiceMonitor**, **PodMonitor** (définissent quoi scraper).
 
 ### Liens utiles

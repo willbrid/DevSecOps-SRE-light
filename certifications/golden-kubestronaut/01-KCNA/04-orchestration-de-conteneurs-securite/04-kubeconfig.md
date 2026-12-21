@@ -161,6 +161,15 @@ clusters:
 | Contexts | Associe user + cluster (+ namespace) | `{cluster: production, user: admin, namespace: finance}` |
 | Current Context | Contexte par défaut | `current-context: prod-user@production` |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Variable `KUBECONFIG`** : elle peut lister plusieurs fichiers (séparés par `:` sous Linux), que kubectl fusionne. `kubectl config view --flatten --merge` produit un fichier unique.
+- **Commandes utiles** : `kubectl config get-contexts`, `kubectl config current-context`, `kubectl config set-context --current --namespace=finance`, `kubectl config set-credentials`, `kubectl config set-cluster`.
+- **`kubectl config view`** masque les données sensibles (`DATA+OMITTED`, `REDACTED`) ; ajouter `--raw` pour les afficher.
+- **Authentification par plugin `exec`** : les clusters managés (EKS, GKE, AKS) et OIDC utilisent la section `users[].user.exec`, qui appelle un binaire externe (ex. `kubelogin`, `gke-gcloud-auth-plugin`) pour obtenir un token. Les anciens fournisseurs intégrés `auth-provider` (gcp, azure) ont été **supprimés** en v1.26.
+- **kuberc** (stable en v1.38) : les préférences de kubectl (alias, options par défaut) sont séparées du kubeconfig, dans `~/.kube/kuberc`.
+- **Phrase à corriger** : le kubeconfig n'est lu que par les clients ; l'API Server n'en a pas connaissance.
+
 ### À retenir
 
 - Le kubeconfig regroupe **Clusters + Users + Contexts** dans un seul fichier YAML.

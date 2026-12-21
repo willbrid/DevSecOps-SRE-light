@@ -76,6 +76,16 @@ kubectl apply -f /path/to/config-files    # plusieurs fichiers d'un dossier
 - Pour les configs **complexes** (pods multi-conteneurs, variables d'environnement, init containers) : privilégier les **fichiers YAML + `kubectl apply`** → itération rapide et correction sûre des erreurs.
 - Maintenir les fichiers de config dans un **dépôt versionné (Git)** est essentiel pour les clusters plus grands et complexes.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Les trois techniques officielles** (documentation « Kubernetes Object Management ») : **commandes impératives**, **configuration d'objets impérative** (`create/replace/delete -f`) et **configuration d'objets déclarative** (`apply -f`, y compris sur un dossier avec `-R` pour la récursivité).
+- **Server-Side Apply** (`kubectl apply --server-side`, GA) : variante déclarative où l'API Server calcule la fusion et suit le propriétaire de chaque champ (*managedFields*). Elle détecte les conflits entre plusieurs gestionnaires (ex. un humain et un contrôleur).
+- **Prévisualiser les changements** : `kubectl diff -f nginx.yaml` affiche la différence entre le fichier et l'objet live avant un `apply`.
+- **Générer du YAML de façon impérative** (meilleur des deux mondes, très utile à l'examen) : `kubectl create deployment nginx --image=nginx --dry-run=client -o yaml > nginx.yaml`, puis `kubectl apply -f nginx.yaml`.
+- **`kubectl replace --force`** supprime puis recrée l'objet : cela entraîne une **interruption** pour les Pods concernés.
+- **Suppression déclarative** : `kubectl apply --prune` est encore **alpha** et déconseillé ; on supprime généralement avec `kubectl delete -f`.
+- **GitOps** : la gestion déclarative versionnée dans Git est automatisée par des outils comme Argo CD ou Flux.
+
 ### À retenir
 
 - **Impératif** = commandes directes, rapide mais peu traçable. Aussi les commandes qui nomment une action précise (**create**, **replace**, **delete**, **edit**, **scale**, **set**) sont impératives, même avec `-f`

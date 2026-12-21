@@ -52,6 +52,14 @@ Décomposition :
 | `--user=1001` | `runAsUser: 1001` |
 | `--cap-add MAC_ADMIN` | `capabilities: { add: ["MAC_ADMIN"] }` |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Champs importants à connaître** : `runAsNonRoot: true`, `runAsGroup`, `fsGroup` (niveau Pod), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `privileged`, `capabilities.drop: ["ALL"]`.
+- **seccomp et AppArmor** : `securityContext.seccompProfile.type: RuntimeDefault` (recommandé) ; le profil AppArmor se définit avec le champ `securityContext.appArmorProfile` (GA en v1.30), qui remplace les anciennes annotations.
+- **Pod Security Standards** : le niveau **`restricted`** exige notamment `runAsNonRoot`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]` et un profil seccomp. Il s'applique par namespace via **Pod Security Admission** (label `pod-security.kubernetes.io/enforce`), qui remplace les **PodSecurityPolicies supprimées en v1.25**.
+- **User namespaces** (`spec.hostUsers: false`) : le root du conteneur est mappé vers un utilisateur non privilégié de l'hôte, ce qui réduit l'impact d'une évasion de conteneur.
+- **Capabilities** : la documentation recommande de **retirer toutes** les capabilities (`drop: ["ALL"]`) puis d'ajouter uniquement celles nécessaires (ex. `NET_BIND_SERVICE`).
+
 ### À retenir
 
 - Le **`securityContext`** configure la sécurité des conteneurs (user ID, capabilities Linux).

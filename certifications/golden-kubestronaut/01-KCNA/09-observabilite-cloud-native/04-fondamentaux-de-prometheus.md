@@ -33,6 +33,13 @@ Prometheus est spécialisé dans la capture de **données numériques de type ti
 - A rejoint la **CNCF (Cloud Native Computing Foundation) en 2016**, consolidant son rôle dans l'écosystème cloud-native ;
 - Écrit principalement en **Go**, ce qui contribue à sa **performance et sa scalabilité**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Prometheus a rejoint la CNCF en **2016** et en est **gradué** depuis **2018** (deuxième projet gradué après Kubernetes).
+- **Prometheus 3.0** (novembre 2024), première version majeure depuis 7 ans, apporte : une **nouvelle web UI**, la prise en charge des noms de métriques et labels **UTF-8**, un **récepteur OTLP** et **Remote Write 2.0**. L'ancienne UI n'est plus accessible qu'avec le feature flag `old-ui`.
+- Les **native histograms** sont **stables depuis Prometheus 3.8** ; leur scraping doit être activé explicitement dans la configuration de scraping (voir la doc *Native Histograms*).
+- Le reste du cours (time series, PromQL, alerting, pilier Metrics uniquement) reste valable.
+
 ### À retenir
 
 - **Prometheus** = outil de monitoring **open-source** qui **scrape** les métriques via **endpoints HTTP**, les stocke dans une **base time-series**, et permet requêtes (**PromQL**) et **alerting**.

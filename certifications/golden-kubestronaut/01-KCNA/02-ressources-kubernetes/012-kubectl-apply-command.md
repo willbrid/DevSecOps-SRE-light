@@ -52,6 +52,15 @@ kubectl apply -f nginx.yaml            # un fichier
 kubectl apply -f /path/to/config-files # tous les fichiers d'un dossier
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **`create` et `replace` peuvent aussi enregistrer l'annotation** : avec l'option **`--save-config`**, `kubectl create` et `kubectl replace` écrivent `kubectl.kubernetes.io/last-applied-configuration`. C'est la méthode recommandée pour passer ensuite à `kubectl apply` sans incohérence.
+- **Calcul côté client** : avec l'apply classique (*client-side apply*), c'est **kubectl** qui compare les trois sources et envoie un *patch* (*strategic merge patch*) à l'API Server.
+- **Server-Side Apply** (`kubectl apply --server-side`, GA depuis la v1.22) : la fusion est calculée par l'**API Server**, qui suit le propriétaire de chaque champ dans **`metadata.managedFields`**, au lieu de l'annotation `last-applied-configuration`. Les conflits avec d'autres gestionnaires sont signalés (forçables avec `--force-conflicts`).
+- **Listes** : en plus des champs primitifs et des *maps*, la fusion traite les **listes** selon le champ (fusion par clé, ex. `name` pour `containers`, ou remplacement complet).
+- **Taille de l'annotation** : comme elle contient tout le manifeste, elle peut dépasser la limite de 256 Ko des annotations sur de gros objets (ex. CRD) ; Server-Side Apply évite ce problème.
+- **Prévisualiser** : `kubectl diff -f nginx.yaml` avant un `apply`.
+
 ### À retenir
 
 - `kubectl apply` compare **3 sources** : fichier local, objet live, et annotation `last-applied-configuration`.

@@ -83,6 +83,13 @@ Ce module se concentre sur **Prometheus**, une solution de monitoring de premier
 | **Tracing** | Parcours | Suit les **requêtes** à travers les services | trace ID + spans |
 | **Metrics** | Numérique | Mesure quantifiée de l'**état** | nom + valeur + timestamp |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **OpenTelemetry** (projet CNCF) est devenu le standard ouvert pour instrumenter et transporter les **trois piliers** (logs, traces, metrics) via le protocole **OTLP** ; il complète Prometheus côté traces et logs.
+- Depuis **Prometheus 3.0**, Prometheus peut **recevoir des métriques OTLP** (récepteur activé par `--web.enable-otlp-receiver`) : il reste néanmoins limité au pilier **Metrics**.
+- Outils courants pour les autres piliers : **Loki** ou **Fluent Bit / Fluentd** (logs), **Jaeger** ou **Tempo** (traces).
+- La théorie des 3 piliers et de la corrélation reste valable : rien de déprécié dans ce cours.
+
 ### À retenir
 
 - L'**observabilité** = comprendre l'état d'un système via les données qu'il génère ; transforme la **boîte noire** en système transparent (localiser le composant défaillant + cause racine).

@@ -49,6 +49,14 @@ DATA PLANE (dans chaque Pod)
    └─────────────────────────────────────┘
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Istio agent et Envoy dans le même conteneur** : l'**Istio agent** (`pilot-agent`) et **Envoy** s'exécutent dans le **même conteneur** `istio-proxy` injecté dans le Pod ; ce ne sont pas deux conteneurs distincts. L'agent gère le bootstrap d'Envoy et lui fournit les certificats via l'API **SDS**.
+- **Mode ambient** (GA depuis Istio 1.24) : alternative sans sidecar, avec **ztunnel** (DaemonSet, niveau 4, mTLS) et des **waypoint proxies** (Envoy, niveau 7) optionnels.
+- **Statut CNCF** : Istio a rejoint la CNCF en 2022 et est **gradué** depuis juillet 2023.
+- **Gateway API** : Istio implémente la Gateway API de Kubernetes, recommandée pour configurer les passerelles d'entrée et, via GAMMA, le trafic interne au mesh, à la place des seules ressources `Gateway`/`VirtualService` d'Istio.
+- **Composants hérités** : Mixer (télémétrie et politiques) a été supprimé dès Istio 1.8 ; Citadel, Pilot et Galley n'existent plus qu'en tant que fonctions internes d'**istiod**.
+
 ### À retenir
 
 - **Istio** = **service mesh** open-source et gratuit pour **sécuriser, connecter et monitorer** les services ; fonctionne avec Kubernetes et les workloads traditionnels (traffic management, telemetry, security).

@@ -130,15 +130,26 @@ Les deux (`-v` et `--mount`) permettent de mapper un répertoire hôte au conten
 Les **pilotes de stockage** sont essentiels pour implémenter le **système de fichiers en couches** et gérer la **couche en écriture**. Ils gèrent la **création des couches** et le mécanisme **copy-on-write**.
 
 Pilotes de stockage Docker courants :
-- **AUFS**
+- **Overlay2** (pilote par défaut et recommandé sur toutes les distributions Linux actuelles)
+- **fuse-overlayfs** (mode rootless sur d'anciens noyaux)
 - **ZFS**
 - **Btrfs**
-- **Device Mapper**
-- **Overlay** et **Overlay2**
+- **vfs** (tests uniquement)
+- **containerd snapshotters** (image store de containerd, par défaut dans les versions récentes de Docker Engine)
+
+> Les pilotes **AUFS**, **Device Mapper** et **overlay** (v1) ont été **supprimés** de Docker Engine (versions 24 et 25).
 
 **Choix du pilote** : dépend du **système d'exploitation**. 
 
-**Exemple :** Ubuntu utilise généralement **AUFS**, Fedora/CentOS peuvent utiliser **Device Mapper**. Docker **choisit automatiquement** le pilote optimal selon le système, chacun ayant ses caractéristiques de **performance et stabilité**.
+**Exemple :** aujourd'hui, Ubuntu, Debian, Fedora et RHEL utilisent **overlay2** (historiquement, Ubuntu utilisait AUFS et CentOS Device Mapper). Docker **choisit automatiquement** le pilote optimal selon le système, chacun ayant ses caractéristiques de **performance et stabilité**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Pilotes supprimés** : **AUFS** (retiré dans Docker Engine 24) et **Device Mapper** / **overlay** v1 (retirés dans Docker Engine 25) n'existent plus. **overlay2** est le pilote par défaut sur toutes les distributions Linux actuelles (la liste et l'exemple ont été corrigés).
+- **containerd image store** : les versions récentes de Docker Engine utilisent par défaut le magasin d'images de **containerd** et ses **snapshotters** (ex. `overlayfs`) ; les données se trouvent alors aussi sous `/var/lib/containerd`.
+- **Dockerfile moderne** : la commande `apt-get install python` n'installe plus Python sur les versions récentes d'Ubuntu (paquet `python3`), et `pip install` au niveau système est bloqué par défaut (PEP 668) ; l'exemple reste valable pour illustrer les couches.
+- **BuildKit** est le moteur de build par défaut de Docker (depuis Docker 23) : cache plus fin, builds multi-étapes et multi-plateformes (`docker buildx`).
+- **Liens** : la documentation Docker sur le stockage a été déplacée vers `https://docs.docker.com/engine/storage/`.
 
 ### À retenir
 
@@ -146,7 +157,7 @@ Pilotes de stockage Docker courants :
 - **Architecture en couches** : chaque instruction du Dockerfile = une couche de **changements** ; les couches communes sont **réutilisées via le cache** (builds rapides).
 - Les couches d'**image sont lecture seule** ; au runtime, Docker ajoute une **couche en écriture** avec le mécanisme **copy-on-write** (l'image reste intacte).
 - La **couche en écriture** étant **temporaire**, on persiste via **volumes** (gérés par Docker, `/var/lib/docker/volumes`) ou **montages liés** (répertoire hôte existant), avec `-v` ou `--mount`.
-- Les **pilotes de stockage** (AUFS, ZFS, Btrfs, Device Mapper, Overlay/Overlay2) implémentent les **couches** et le **copy-on-write** ; le choix dépend de l'OS.
+- Les **pilotes de stockage** (overlay2 par défaut, ZFS, Btrfs… ; AUFS et Device Mapper supprimés) implémentent les **couches** et le **copy-on-write** ; le choix dépend de l'OS.
 
 ### Liens utiles
 

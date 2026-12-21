@@ -55,10 +55,10 @@ kubectl get pods
 Exemple de sortie — le pod passe du statut `ContainerCreating` à `Running` :
 
 ```
-NAME                   READY   STATUS              RESTARTS   AGE
-nginx-8586cf59-whssr   0/1     ContainerCreating   0          3s
+NAME    READY   STATUS              RESTARTS   AGE
+nginx   0/1     ContainerCreating   0          3s
 ...
-nginx-8586cf59-whssr   1/1     Running             0          8s
+nginx   1/1     Running             0          8s
 ```
 
 > **Note** : à ce stade, le serveur nginx n'est accessible qu'en **interne**. Pour l'exposer aux utilisateurs finaux, des **configurations réseau et de service supplémentaires** sont nécessaires.
@@ -66,3 +66,12 @@ nginx-8586cf59-whssr   1/1     Running             0          8s
 ### Conclusion
 
 Les pods sont fondamentaux dans Kubernetes : ils encapsulent les conteneurs et simplifient le scaling, le déploiement et la gestion. Qu'il s'agisse d'un conteneur unique ou d'une configuration multi-conteneurs, l'abstraction du pod offre une base robuste pour des applications évolutives et résilientes.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **`kubectl run` ne crée qu'un Pod** : depuis la v1.18, les *generators* ont été supprimés. `kubectl run nginx --image nginx` crée un Pod nommé exactement `nginx`, et non plus un Deployment (d'où les anciens noms comme `nginx-8586cf59-whssr`, corrigés dans l'exemple). Pour un Deployment : `kubectl create deployment nginx --image nginx`.
+- **Registre par défaut** : un nom d'image sans registre (`nginx`) est résolu en `docker.io/library/nginx:latest`. Pour les registres privés, on utilise un Secret de type `kubernetes.io/dockerconfigjson` référencé dans `imagePullSecrets`.
+- **Sidecar containers natifs** (GA en v1.33) : un conteneur auxiliaire se déclare dans `initContainers` avec **`restartPolicy: Always`**. Il démarre **avant** le conteneur applicatif et s'arrête **après** lui. L'affirmation « ils démarrent et s'arrêtent ensemble » est donc à nuancer : l'ordre est maîtrisé.
+- **Init containers** : conteneurs exécutés **un par un, jusqu'à leur fin**, avant les conteneurs principaux.
+- **Ressources au niveau du Pod** (GA en v1.38) : `spec.resources` permet de définir des `requests`/`limits` pour l'ensemble du Pod, redimensionnables **sans redémarrage** sur Linux.
+- **`docker run --link`** est une fonctionnalité **héritée** (*legacy*) de Docker ; on utilise aujourd'hui des réseaux Docker définis par l'utilisateur.

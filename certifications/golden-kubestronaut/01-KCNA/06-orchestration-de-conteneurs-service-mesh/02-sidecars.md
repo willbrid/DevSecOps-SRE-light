@@ -62,6 +62,25 @@ spec:
 - Le conteneur **fluentbit** (sidecar) lit ces mêmes logs via le **volume partagé** (`shared-logs`) et les expédie vers un serveur central ;
 - Les deux conteneurs **partagent le même volume et le même network** (ils peuvent communiquer via `localhost`), mais ont des **responsabilités distinctes**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Sidecar containers natifs** (GA en v1.33) : Kubernetes propose désormais un vrai type de sidecar, déclaré dans **`initContainers`** avec **`restartPolicy: Always`**. Il démarre **avant** le conteneur principal, reste actif pendant toute la vie du Pod et s'arrête **après** lui. C'est important pour les **Jobs** (le sidecar n'empêche plus le Job de se terminer) et pour l'envoi des derniers logs.
+  ```yaml
+  spec:
+    initContainers:
+      - name: fluentbit
+        image: fluent/fluent-bit
+        restartPolicy: Always
+        volumeMounts:
+          - name: shared-logs
+            mountPath: /var/log/nginx
+    containers:
+      - name: nginx
+        image: nginx
+  ```
+- **L'exemple du cours reste valide** : deux conteneurs déclarés dans `containers` fonctionnent toujours, mais sans garantie d'ordre de démarrage ni d'arrêt.
+- **Service meshes sans sidecar** : Istio (mode **ambient**, GA depuis Istio 1.24) et Cilium proposent des modèles **sans sidecar** (proxy par nœud), pour réduire la consommation de ressources.
+
 ### À retenir
 
 - Un **sidecar** = conteneur **secondaire** dans un Pod, qui **supporte** le conteneur principal.

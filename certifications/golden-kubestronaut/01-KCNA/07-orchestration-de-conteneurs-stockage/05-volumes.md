@@ -49,21 +49,30 @@ Le volume **`hostPath`** fonctionne bien en environnement **mono-nœud**, mais *
 ### Les options de stockage supportées
 
 Kubernetes supporte de nombreuses options :
-- **Solutions externes** : NFS (Network File System), GlusterFS, Flocker, Fibre Channel, CephFS, ScaleIO, OpenEBS ;
-- **Stockage cloud public** : AWS EBS, Azure Disk/File storage, Google Persistent Disk.
+- **Types intégrés encore disponibles** : NFS (Network File System), iSCSI, Fibre Channel, `hostPath`, `local`, `emptyDir`, `configMap`, `secret`… ;
+- **Via des pilotes CSI** : CephFS / Ceph RBD, OpenEBS, Longhorn, Portworx, NetApp… et le **stockage cloud public** : AWS EBS, Azure Disk/File, Google Persistent Disk.
+
+> Les anciens plugins intégrés (*in-tree*) GlusterFS, Flocker, ScaleIO, et les plugins cloud `awsElasticBlockStore`, `azureDisk`, `gcePersistentDisk`… ont été **supprimés** au profit des pilotes **CSI**.
 
 #### Exemple avec AWS EBS
 
-Pour utiliser un volume **AWS Elastic Block Store** au lieu de `hostPath` :
+Pour utiliser un volume **AWS Elastic Block Store** au lieu de `hostPath`, on passe aujourd'hui par le **pilote CSI** `ebs.csi.aws.com` (le champ intégré `awsElasticBlockStore` a été **supprimé en v1.27**). Le volume EBS existant est décrit dans un **PersistentVolume** (voir les leçons suivantes) :
 ```yaml
-volumes:
-  - name: data-volume
-    awsElasticBlockStore:
-      volumeID: <volume-id>
-      fsType: ext4
+csi:
+  driver: ebs.csi.aws.com
+  volumeHandle: <volume-id>
+  fsType: ext4
 ```
 
-On spécifie le champ **`awsElasticBlockStore`** avec l'**ID du volume** et le **type de système de fichiers** (`ext4`). Cela permet à Kubernetes de gérer le stockage sur **AWS EBS**, une solution externe **scalable et fiable**.
+On spécifie le **pilote CSI**, l'**ID du volume** (`volumeHandle`) et le **type de système de fichiers** (`ext4`). Le Pod référence ensuite ce stockage via un **PersistentVolumeClaim**, ce qui permet à Kubernetes de gérer le stockage sur **AWS EBS**, une solution externe **scalable et fiable**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Plugins intégrés supprimés** : `awsElasticBlockStore` (v1.27), `azureDisk` (v1.27), `gcePersistentDisk` (v1.28), `cinder` (v1.26), `glusterfs` (v1.26), `flocker` et `scaleIO`, ainsi que les plugins intégrés `cephfs` et `rbd` (v1.31). Il faut utiliser les **pilotes CSI** correspondants (l'exemple EBS a été mis à jour).
+- **`hostPath` et sécurité** : la documentation recommande d'éviter `hostPath` (accès au système de fichiers du nœud, risque d'évasion) ; le niveau **`baseline`** des Pod Security Standards l'interdit. Pour un stockage local au nœud, préférer les volumes **`local`** via un PV.
+- **Valeurs de `type`** pour `hostPath` : `""`, `DirectoryOrCreate`, `Directory`, `FileOrCreate`, `File`, `Socket`, `CharDevice`, `BlockDevice`. Avec `type: Directory`, le Pod échoue si `/data` n'existe pas.
+- **Volumes éphémères** : `emptyDir` (y compris `medium: Memory`), volumes **projetés** (`projected`), volumes éphémères **génériques** (PVC créé avec le Pod) et volumes **image** (`image`, monter le contenu d'une image OCI en lecture seule, bêta).
+- **Utiliser plutôt un PVC** : la pratique recommandée est de référencer un **PersistentVolumeClaim** dans le Pod plutôt que de décrire le stockage directement.
 
 ### À retenir
 
@@ -71,7 +80,7 @@ On spécifie le champ **`awsElasticBlockStore`** avec l'**ID du volume** et le *
 - Un volume se définit dans `spec.volumes` et se monte dans le conteneur via **`volumeMounts`** (`mountPath` + `name`).
 - **`hostPath`** utilise un répertoire du **nœud** → OK en **mono-nœud**, mais **déconseillé en multi-nœuds** (incohérence des données entre nœuds).
 - Pour du stockage **partagé et cohérent** en multi-nœuds : solutions **externes/répliquées** (NFS, GlusterFS, CephFS…) ou **cloud** (AWS EBS, Azure Disk, Google Persistent Disk).
-- Exemple cloud : champ **`awsElasticBlockStore`** avec `volumeID` et `fsType`.
+- Exemple cloud : pilote **CSI** `ebs.csi.aws.com` avec `volumeHandle` et `fsType` (l'ancien champ `awsElasticBlockStore` est supprimé).
 
 ### Liens utiles
 

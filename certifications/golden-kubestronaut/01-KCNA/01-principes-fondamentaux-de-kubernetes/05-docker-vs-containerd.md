@@ -6,7 +6,7 @@ Ce contenu clarifie les distinctions entre **Docker** et **ContainerD**, ainsi q
 
 - Docker était l'outil dominant grâce à sa simplicité, et Kubernetes y était étroitement intégré à l'origine.
 
-- Avec l'apparition d'autres runtimes (comme Rocket), Kubernetes a introduit le **CRI (Container Runtime Interface)**, un standard API compatible avec les runtimes respectant l'**OCI (Open Container Initiative)**.
+- Avec l'apparition d'autres runtimes (comme Rocket, aujourd'hui abandonné), Kubernetes a introduit le **CRI (Container Runtime Interface)**, un standard API compatible avec les runtimes respectant l'**OCI (Open Container Initiative)**.
 - L'OCI définit deux spécifications essentielles :
   - **Image specification** : comment les images doivent être construites ;
   - **Runtime specification** : les standards pour les runtimes de conteneurs.
@@ -48,7 +48,7 @@ nerdctl run --name webserver -p 80:80 -d nginx
 
 #### crictl (perspective Kubernetes)
 
-Maintenu par la communauté Kubernetes, il fonctionne avec **tous les runtimes compatibles CRI** (ContainerD, Rocket, CRI-O). Utilisé pour **inspecter et déboguer**. 
+Maintenu par la communauté Kubernetes, il fonctionne avec **tous les runtimes compatibles CRI** (ContainerD, CRI-O). Utilisé pour **inspecter et déboguer**. 
 
 > **Important** : bien qu'il puisse techniquement créer des conteneurs, ce n'est **pas recommandé** — les conteneurs créés hors du contrôle du **kubelet** peuvent être supprimés.
 
@@ -83,3 +83,16 @@ unix:///var/run/cri-dockerd.sock
 - **ctr** : débogage de ContainerD, fonctionnalités limitées.
 - **nerdctl** : CLI complète type Docker, idéale en production avec ContainerD.
 - **crictl** : maintenu par Kubernetes, excellent pour le débogage et l'inspection sur toute plateforme compatible CRI.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **rkt (Rocket) est abandonné** : crictl ne le supporte pas ; les runtimes CRI de référence sont **containerd** et **CRI-O** (l'exemple de crictl a été corrigé).
+- **containerd 2.x obligatoire** depuis Kubernetes v1.36 (la v1.35 est la dernière compatible avec containerd 1.x).
+- **Configuration de crictl** : la détection automatique des endpoints est dépréciée. La méthode recommandée est le fichier **`/etc/crictl.yaml`** :
+  ```yaml
+  runtime-endpoint: unix:///run/containerd/containerd.sock
+  image-endpoint: unix:///run/containerd/containerd.sock
+  ```
+  La commande `crictl --runtime-endpoint` attend une valeur : `crictl --runtime-endpoint unix:///run/containerd/containerd.sock ps`.
+- **cri-dockerd** : l'endpoint `unix:///var/run/cri-dockerd.sock` correspond à l'adaptateur externe qui permet d'utiliser Docker Engine avec Kubernetes depuis la suppression du *dockershim*.
+- **nerdctl** : il fonctionne avec containerd (et utilise le namespace containerd `k8s.io` pour voir les images et conteneurs gérés par Kubernetes : `nerdctl --namespace k8s.io ps`). Il reste avant tout un outil de **développement et de diagnostic** ; sur un nœud Kubernetes, ce sont le kubelet et le CRI qui gèrent les conteneurs.

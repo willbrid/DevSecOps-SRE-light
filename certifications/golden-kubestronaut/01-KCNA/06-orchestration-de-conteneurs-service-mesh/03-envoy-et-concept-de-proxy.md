@@ -82,6 +82,14 @@ spec:
 - Le sidecar **envoy-proxy** intercepte le **trafic entrant et sortant** et gère TLS, authentification, retry, etc. ;
 - Les deux partagent le **même network** au sein du Pod (communication via `localhost`).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Versions d'Envoy** : Envoy publie une version mineure environ tous les trois mois ; utiliser une version **supportée** (voir la page des releases) plutôt qu'un tag figé comme `v1.33-latest`.
+- **API xDS** : le control plane configure Envoy dynamiquement via les API **xDS** (LDS, RDS, CDS, EDS, SDS) ; c'est ce qu'utilise istiod.
+- **Envoy Gateway** : projet officiel du projet Envoy qui implémente la **Gateway API** de Kubernetes, alternative moderne aux controllers Ingress (dont `ingress-nginx`, retiré en mars 2026).
+- **Sidecar natif** : avec les sidecars natifs de Kubernetes (GA en v1.33, `initContainers` + `restartPolicy: Always`), le proxy démarre avant l'application, ce qui évite les erreurs de connexion au démarrage.
+- **Envoy hors sidecar** : Envoy est aussi utilisé comme proxy partagé (passerelles d'entrée, *waypoint proxies* du mode ambient d'Istio).
+
 ### À retenir
 
 - Un **proxy** permet d'**externaliser** les tâches annexes (TLS, authentification, retry…) hors de l'application, pour que les développeurs se concentrent sur la **logique metier**.

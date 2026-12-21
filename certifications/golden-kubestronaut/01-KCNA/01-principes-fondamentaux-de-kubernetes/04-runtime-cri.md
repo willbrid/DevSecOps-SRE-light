@@ -5,7 +5,7 @@ L'**interface de runtime de conteneur (CRI, Container Runtime Interface)** est u
 ### Contexte historique et évolution
 
 - À l'origine, **Docker** était la solution la plus populaire grâce à sa simplicité, et Kubernetes était conçu pour orchestrer exclusivement des conteneurs Docker.
-- Avec la montée en popularité de Kubernetes, de nouveaux runtimes (comme **Rocket/Rkt** et **containerd**) ont émergé et nécessitaient une intégration.
+- Avec la montée en popularité de Kubernetes, de nouveaux runtimes (comme **Rocket/Rkt**, aujourd'hui abandonné, et **containerd**) ont émergé et nécessitaient une intégration.
 - Pour répondre à ce besoin, Kubernetes a introduit le **CRI**.
 
 Docker Shim était maintenu uniquement pour assurer la rétrocompatibilité. À mesure que Kubernetes évoluait vers une approche plus agnostique vis-à-vis des environnements d'exécution de conteneurs, la dépendance à Docker Shim a été abandonnée. Dans la version 1.24 de Kubernetes, Docker Shim a été officiellement supprimé et la prise en charge native de Docker a été abandonnée. Toutefois, les images Docker restent compatibles car elles respectent la norme OCI, ce qui signifie qu'elles peuvent être utilisées avec d'autres environnements d'exécution de conteneurs, tels que **ContainerD**.
@@ -35,3 +35,12 @@ Les utilisateurs sont désormais encouragés à adopter des runtimes qui **suppo
 ### Conclusion
 
 Le CRI a ouvert la voie à une **compatibilité et une flexibilité accrues** dans l'écosystème des conteneurs. En permettant l'utilisation de runtimes variés, il évite les limitations propriétaires et favorise l'innovation dans la gestion des conteneurs.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **rkt (Rocket) est abandonné** : le projet a été archivé par la CNCF en 2019-2020. Il n'est plus un runtime utilisable avec Kubernetes.
+- **API CRI** : la version **`v1`** de l'API CRI est la seule supportée par le kubelet depuis la v1.26 (`v1alpha2` supprimée). Un runtime qui ne l'implémente pas ne peut plus être utilisé.
+- **Fin du support de containerd 1.x** : la v1.35 est la dernière version de Kubernetes compatible avec containerd 1.x. Depuis la **v1.36**, il faut **containerd 2.x**.
+- **Driver cgroup fourni par le runtime** : depuis la v1.34 (GA), le kubelet récupère automatiquement le driver cgroup (`systemd`/`cgroupfs`) auprès du runtime CRI. **cgroup v1** est déprécié depuis la v1.35 et le kubelet refuse par défaut de démarrer sur un nœud cgroup v1.
+- **Docker Engine reste possible** via l'adaptateur externe **cri-dockerd** (maintenu par Mirantis), qui implémente le CRI devant Docker.
+- **gVisor et Kata Containers** ne sont pas des runtimes CRI complets : ce sont des runtimes **OCI bas niveau** (« sandboxés ») utilisés *par* containerd ou CRI-O. On les sélectionne pour un Pod via l'objet **RuntimeClass** (`spec.runtimeClassName`).

@@ -72,7 +72,7 @@ Colonnes clés : **READY** (ex. `3/3`), **UP-TO-DATE** (à jour), **AVAILABLE** 
 kubectl get pods
 ```
 
-Point à noter : les pods portent le nom du **ReplicaSet** (`myapp-replicaset-xxxx`), pas directement celui du Deployment — car le Deployment crée un ReplicaSet qui, lui, crée les pods.
+Point à noter : les pods portent le nom du **ReplicaSet** créé par le Deployment (`myapp-deployment-<pod-template-hash>-xxxxx`, ex. `myapp-deployment-6795844b58-5rbjl`) — car le Deployment crée un ReplicaSet (nommé `<deployment>-<hash>`) qui, lui, crée les pods.
 
 ```bash
 kubectl describe deployment myapp-deployment
@@ -86,6 +86,13 @@ Fournit des informations complètes : nom, namespace, labels, détails du templa
 kubectl get all
 ```
 Affiche le **Deployment**, son **ReplicaSet** associé et les **trois Pods** gérés — illustrant la hiérarchie automatique.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Nom des ReplicaSets et des Pods** : le ReplicaSet créé par un Deployment s'appelle `<deployment>-<pod-template-hash>` (ex. `myapp-deployment-6795844b58`) et ses Pods `myapp-deployment-6795844b58-xxxxx`. L'ancien exemple `myapp-replicaset-xxxx` a été corrigé.
+- **Label `pod-template-hash`** : ajouté automatiquement par le contrôleur aux Pods et au ReplicaSet pour distinguer les révisions. Il ne faut pas le modifier.
+- **Création impérative équivalente** : `kubectl create deployment myapp-deployment --image=nginx --replicas=3 --dry-run=client -o yaml > deployment.yaml`.
+- **Champs par défaut** visibles dans `kubectl describe deployment` : `StrategyType: RollingUpdate`, `RollingUpdateStrategy: 25% max unavailable, 25% max surge`.
 
 ### À retenir
 

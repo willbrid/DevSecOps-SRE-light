@@ -2,16 +2,18 @@
 
 Ce contenu explique comment configurer un serveur Prometheus pour **scraper les métriques** d'un ou plusieurs nœuds. Après avoir installé Prometheus et configuré les nœuds avec des **Node Exporters**, il faut **explicitement configurer** Prometheus pour **découvrir et scraper** ces targets (modèle **pull-based**).
 
-**Point essentiel** : la configuration est maintenue dans le fichier **`prometheus.yaml`** (ou `.yml`), typiquement dans le répertoire **`/etc/prometheus`**.
+**Point essentiel** : la configuration est maintenue dans le fichier **`prometheus.yml`** (nom par défaut, passé via `--config.file`), typiquement dans le répertoire **`/etc/prometheus`**.
 
 Configuration de base :
 ```yaml
 # my global config
 global:
-  scrape_configs:
-    - job_name: "prometheus"
-      static_configs:
-        - targets: ["localhost:9090"]
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
 ```
 
 - La section **`global`** définit les paramètres par défaut (héritables ou surchargeables) ;
@@ -79,14 +81,17 @@ scrape_configs:
 
 ### Mettre à jour la configuration
 
-**Prometheus NE recharge PAS automatiquement** les changements du fichier → il faut **redémarrer le processus** :
+**Prometheus NE recharge PAS automatiquement** les changements du fichier (par défaut) → il faut **recharger** la configuration ou **redémarrer le processus** :
 - En manuel (`./prometheus`) : **Ctrl+C** puis relancer ;
-- Via **signal HUP** : `kill -HUP <pid>` ;
-- Via **systemd** : `sudo systemctl restart prometheus`.
+- Via **signal HUP** : `kill -HUP <pid>` → **rechargement à chaud**, sans redémarrage ;
+- Via l'API : `curl -X POST http://localhost:9090/-/reload` (nécessite le flag `--web.enable-lifecycle`) ;
+- Via **systemd** : `sudo systemctl restart prometheus` (ou `reload` si l'unité définit `ExecReload`).
 
 ```bash
+promtool check config /etc/prometheus/prometheus.yml   # valider avant d'appliquer
 $ ctrl+c  -> ./prometheus
 $ kill -HUP <pid>
+curl -X POST http://localhost:9090/-/reload
 sudo systemctl restart prometheus
 ```
 
@@ -126,22 +131,31 @@ sudo systemctl restart prometheus
 
 ### Vérifier la configuration
 
-Après redémarrage, ouvrir la **web UI** de Prometheus → **Status → Targets**. On y inspecte tous les targets configurés et leur statut de scrape. Les targets **prometheus** et **node** doivent afficher le statut **"UP"**.
+Après redémarrage, ouvrir la **web UI** de Prometheus → **Status → Targets** (menu nommé **Target health** dans l'interface Prometheus 3.x). On y inspecte tous les targets configurés et leur statut de scrape. Les targets **prometheus** et **node** doivent afficher le statut **"UP"**.
 
 Vérification via requêtes **PromQL** :
 ```promql
-up{instance="192.168.1.100",job="node"}
+up{instance="192.168.1.168:9100",job="node"}
 up{instance="localhost:9090",job="prometheus"}
 ```
 
 Une valeur retournée de **1** confirme que les instances sont **actives et fonctionnelles**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Le fichier de configuration par défaut s'appelle **`prometheus.yml`** (flag `--config.file`). Le premier exemple a été corrigé : `scrape_configs` est une section de **premier niveau**, pas une sous-clé de `global`.
+- Un **rechargement à chaud** suffit : `kill -HUP <pid>` ou `POST /-/reload` (avec `--web.enable-lifecycle`). Un redémarrage complet n'est pas nécessaire.
+- Valider la configuration avant de l'appliquer : `promtool check config prometheus.yml`.
+- Dans l'interface **Prometheus 3.x**, la page **Status → Targets** s'appelle **Target health**.
+- Le label `instance` contient **l'hôte et le port** de la target (`192.168.1.168:9100`) ; la requête `up{...}` a été corrigée en conséquence.
+- Pour les environnements dynamiques, préférer `kubernetes_sd_configs`, `file_sd_configs` ou les autres mécanismes de **service discovery** aux `static_configs`.
+
 ### À retenir
 
-- La config vit dans **`prometheus.yaml`** (dans `/etc/prometheus`), avec les sections **`global`** (defaults) et **`scrape_configs`** (targets).
+- La config vit dans **`prometheus.yml`** (dans `/etc/prometheus`), avec les sections **`global`** (defaults) et **`scrape_configs`** (targets).
 - Un **job** définit : `job_name`, `static_configs.targets` (IP:port), et peut surcharger `scrape_interval`, `scrape_timeout`, `scheme`, `metrics_path`, `basic_auth`.
 - Endpoint par défaut : **`/metrics`** ; scheme par défaut : **`http`** (personnalisables).
-- Tout changement exige un **redémarrage** de Prometheus (`Ctrl+C`, `kill -HUP <pid>`, ou `systemctl restart prometheus`).
+- Tout changement exige un **rechargement** (`kill -HUP <pid>`, `POST /-/reload`) ou un **redémarrage** de Prometheus (`Ctrl+C`, `systemctl restart prometheus`) ; valider avant avec `promtool check config`.
 - Vérification : page **Status → Targets** (statut **UP**) ou requête PromQL **`up{...}`** (valeur **1** = actif).
 
 ### Liens utiles

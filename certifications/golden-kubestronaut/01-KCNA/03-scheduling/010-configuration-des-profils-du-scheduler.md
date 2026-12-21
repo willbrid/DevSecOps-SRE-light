@@ -109,6 +109,15 @@ profiles:
 - **Schedulers multiples** (leçon précédente) : plusieurs **binaires/processus** séparés → maintenance lourde, risque de race conditions.
 - **Profils multiples** (depuis 1.18) : **un seul binaire** contenant plusieurs profils → approche moderne, plus simple et plus sûre.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Points d'extension complets** du Scheduling Framework : `QueueSort`, `PreEnqueue`, `PreFilter`, `Filter`, `PostFilter`, `PreScore`, `Score`, `NormalizeScore`, `Reserve`, `Permit`, `PreBind`, `Bind`, `PostBind`. Le `PostFilter` sert notamment à la **préemption** (`DefaultPreemption`).
+- **Scores de 0 à 100** : chaque plugin de score renvoie une note de 0 à 100, pondérée par son `weight`, puis les notes sont additionnées.
+- **Préemption** : si un Pod prioritaire ne trouve pas de nœud, le scheduler peut **évincer** des Pods de priorité inférieure (`preemptionPolicy: PreemptLowerPriority` par défaut, ou `Never`).
+- **PriorityClasses intégrées** : `system-cluster-critical` et `system-node-critical` sont réservées aux composants critiques.
+- **Autres plugins par défaut** utiles à connaître : `TaintToleration`, `NodeAffinity`, `PodTopologySpread`, `InterPodAffinity`, `VolumeBinding`, `NodePorts`, `NodeName`.
+- **Nouveautés récentes** : *scheduling gates* (GA en v1.30), DRA (GA en v1.34) avec son plugin dédié, et **workload-aware scheduling** (planification groupée d'un ensemble de Pods), **bêta en v1.38**.
+
 ### À retenir
 
 - **PriorityClass** + `priorityClassName` déterminent l'ordre des pods dans la file d'attente.

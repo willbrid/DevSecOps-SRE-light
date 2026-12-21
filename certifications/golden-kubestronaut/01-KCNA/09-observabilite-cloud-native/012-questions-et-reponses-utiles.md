@@ -22,3 +22,8 @@ Voici quelques points clés à retenir, organisés par thème.
 - **Systèmes de monitoring reposant sur un modèle push-based** : **Logstash et Graphite**.
 - **Composant de Prometheus responsable du stockage des métriques** collectées dans une base de séries temporelles : la **Time Series Database (TSDB)**.
 - **Bénéfice d'un système de monitoring pull-based** : la **gestion centralisée des configurations des targets** (registre centralisé des cibles).
+
+### Mises à jour par rapport à la documentation officielle
+
+- Les réponses restent valables. Précision : Prometheus est pull-based par défaut, mais accepte aussi des données poussées (**remote write receiver**, **OTLP** depuis la 3.0, **Pushgateway** pour les jobs éphémères).
+- La TSDB locale de Prometheus n'est pas conçue pour le stockage long terme ou la haute disponibilité : on utilise pour cela **remote write** vers Thanos, Cortex ou Mimir.

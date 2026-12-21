@@ -23,7 +23,7 @@ Lors de la création d'un cluster sur GCP, on peut spécifier un **minimum de 3 
 - À l'inverse, il **réduit** le cluster quand moins de ressources sont nécessaires.
 
 ```bash
-gcloud container clusters create my-cluster --cluster-autoscaler=min-nodes=3,max-nodes=10
+gcloud container clusters create my-cluster --num-nodes=3 --enable-autoscaling --min-nodes=3 --max-nodes=10
 ```
 
 > **Point important** : les paramètres de configuration **varient significativement** selon le cloud provider → toujours consulter la documentation **spécifique** de son provider.
@@ -32,7 +32,7 @@ gcloud container clusters create my-cluster --cluster-autoscaler=min-nodes=3,max
 
 | Aspect | Description | Commande/Référence |
 |--------|-------------|--------------------|
-| **Resource Scaling** | Ajoute automatiquement des nœuds quand des pods sont **Pending** faute de ressources | `gcloud container clusters create --cluster-autoscaler` |
+| **Resource Scaling** | Ajoute automatiquement des nœuds quand des pods sont **Pending** faute de ressources | `gcloud container clusters create --enable-autoscaling --min-nodes … --max-nodes …` |
 | **Provider Specific Setup** | Varie selon le cloud provider → consulter sa documentation | Google Cloud Autoscaling |
 
 ### Les 3 autoscalers de Kubernetes
@@ -43,11 +43,19 @@ gcloud container clusters create my-cluster --cluster-autoscaler=min-nodes=3,max
 | **VPA** | Pods | Ajuste les **ressources** (CPU/mémoire) des pods |
 | **Cluster Autoscaler** | **Nœuds** | Ajoute/retire des **nœuds** du cluster |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Commande GKE corrigée** : l'option `--cluster-autoscaler=min-nodes=…` n'existe pas ; la syntaxe correcte est `--enable-autoscaling --min-nodes=3 --max-nodes=10` (et `--num-nodes` pour la taille initiale). GKE propose aussi le **node auto-provisioning** et le mode **Autopilot**.
+- **Fonctionnement** : le Cluster Autoscaler réagit aux Pods **`Pending`** non planifiables (il ne regarde pas l'utilisation CPU) et supprime les nœuds sous-utilisés dont les Pods peuvent être replacés ailleurs, en respectant les **PodDisruptionBudgets**.
+- **Karpenter** : alternative du SIG Autoscaling (AWS, Azure…) qui crée directement des nœuds du bon type au lieu d'agrandir des groupes de nœuds prédéfinis, et consolide les nœuds pour réduire les coûts.
+- **Empêcher l'éviction d'un Pod** : annotation `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`.
+- **Version** : le Cluster Autoscaler doit avoir la **même version mineure** que le cluster Kubernetes.
+
 ### À retenir
 
 - Le **Cluster Autoscaler** scale le cluster au niveau des **nœuds** : il en **ajoute** quand des pods sont en **`Pending`** (manque de ressources) et en **retire** quand ils sont sous-utilisés.
 - Il s'intègre à l'**infrastructure du cloud provider** ; la configuration **varie** selon le provider.
-- Sur GCP, il se configure à la **création du cluster** (ex. `--cluster-autoscaler=min-nodes=3,max-nodes=10`).
+- Sur GCP, il se configure à la **création du cluster** (ex. `--enable-autoscaling --min-nodes=3 --max-nodes=10`).
 - Complète le **HPA** (nombre de pods) et le **VPA** (ressources des pods) → ensemble, ils couvrent l'autoscaling **complet** (pods + nœuds).
 
 ### Liens utiles

@@ -32,8 +32,8 @@ Depuis le répertoire, exécuter le binaire :
 ```
 La sortie indique que l'exporter écoute sur le **port 9100** (port par défaut) :
 ```
-level=info msg="listening on" address=:9100
-level=info msg="TLS is disabled."
+time=... level=INFO source=tls_config.go:... msg="Listening on" address=[::]:9100
+time=... level=INFO source=tls_config.go:... msg="TLS is disabled." http2=false address=[::]:9100
 ```
 
 > **Point important** : s'assurer que le **port 9100** est **ouvert** dans le firewall pour permettre à Prometheus de scraper les métriques.
@@ -76,6 +76,13 @@ node_uname_info{machine="x86_64",nodename="user2",release="5.15.0-52-generic",sy
 ```
 
 Le **Node Exporter** est désormais configuré pour **collecter les métriques de l'hôte**, permettant à Prometheus de les scraper depuis l'endpoint `/metrics`. C'est un composant clé pour monitorer la **performance et la fiabilité** du système.
+
+### Mises à jour par rapport à la documentation officielle
+
+- Les numéros de version de node_exporter évoluent souvent : toujours prendre la **dernière version** sur la page de téléchargement ou sur GitHub (releases) et vérifier son **SHA256**.
+- Les versions récentes de node_exporter journalisent au format **slog** (`level=INFO ... msg="Listening on" address=[::]:9100`) ; l'exemple de sortie a été mis à jour.
+- En production, on lance node_exporter comme **service systemd** (utilisateur dédié, sans privilèges) plutôt qu'à la main. En Kubernetes, on le déploie en **DaemonSet** (voir le cours sur le monitoring d'un cluster).
+- TLS et authentification peuvent être activés avec `--web.config.file` (exporter-toolkit).
 
 ### À retenir
 

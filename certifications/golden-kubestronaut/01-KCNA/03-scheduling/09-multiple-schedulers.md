@@ -55,10 +55,10 @@ metadata:
 spec:
   containers:
     - name: kube-scheduler
-      image: k8s.gcr.io/kube-scheduler-amd64:v1.11.3
+      image: registry.k8s.io/kube-scheduler:v1.38.0
       command:
         - kube-scheduler
-        - --address=127.0.0.1
+        - --config=/etc/kubernetes/my-scheduler-config.yaml
         - --kubeconfig=/etc/kubernetes/scheduler.conf
 ```
 
@@ -73,12 +73,12 @@ Quand on exécute **plusieurs instances du même scheduler** (ex. sur différent
 ```yaml
 apiVersion: kubescheduler.config.k8s.io/v1
 kind: KubeSchedulerConfiguration
+leaderElection:            # champ de premier niveau (et non par profil)
+  leaderElect: true
+  resourceNamespace: kube-system
+  resourceName: lock-o
 profiles:
 - schedulerName: my-scheduler
-  leaderElection:
-    leaderElect: true
-    resourceNamespace: kube-system
-    resourceName: lock-o
 ```
 
 ### Configuration RBAC (déploiement sécurisé)
@@ -133,6 +133,14 @@ Consulter les logs du scheduler :
 ```bash
 kubectl logs my-custom-scheduler --namespace=kube-system
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Exemple de Pod corrigé** : l'image `k8s.gcr.io/kube-scheduler-amd64:v1.11.3` est obsolète (le registre `k8s.gcr.io` est gelé depuis 2023, remplacé par **`registry.k8s.io`**), et le flag `--address` a été **supprimé**. On utilise `--config` (fichier `KubeSchedulerConfiguration`) et, si besoin, `--bind-address` / `--secure-port`.
+- **`leaderElection` est un champ de premier niveau** de `KubeSchedulerConfiguration`, et non un champ de profil (l'exemple a été corrigé). Le verrou est un objet **Lease** dans le namespace indiqué.
+- **API de configuration** : `kubescheduler.config.k8s.io/v1` est la seule version supportée (les versions `v1beta2` et `v1beta3` ont été supprimées).
+- **Profils plutôt que binaires multiples** : la documentation recommande d'utiliser **plusieurs profils dans un même kube-scheduler** (voir la leçon suivante). Un second scheduler indépendant reste utile pour une logique réellement différente, mais deux schedulers séparés peuvent se disputer les mêmes ressources de nœud.
+- **Vérifier le scheduler utilisé** : `kubectl get events -o wide` affiche le scheduler dans la colonne `SOURCE` ; `kubectl get pod nginx -o jsonpath='{.spec.schedulerName}'` affiche le nom demandé.
 
 ### À retenir
 

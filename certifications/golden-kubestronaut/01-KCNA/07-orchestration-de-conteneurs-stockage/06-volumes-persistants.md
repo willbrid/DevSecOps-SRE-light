@@ -9,9 +9,9 @@ Auparavant, les détails de stockage étaient **intégrés directement** dans le
 ```yaml
 volumes:
 - name: data-volume
-  awsElasticBlockStore:
-    volumeID: <volume-id>
-    fsType: ext4
+  nfs:
+    server: nfs.example.com
+    path: /exports/data
 ```
 
 **Limites (point essentiel)** : cette approche fonctionne pour des déploiements simples, mais devient **lourde** dans les environnements **larges et multi-utilisateurs** :
@@ -80,6 +80,15 @@ kubectl get persistentvolume
 Cette commande liste tous les persistent volumes disponibles, y compris celui qui vient d'être créé.
 
 Les persistent volumes permettent une **gestion centralisée du stockage** qui rationalise les déploiements et simplifie la maintenance. En **externalisant** la configuration du stockage via les **PVC**, on assure une utilisation efficace des ressources et une **scalabilité** facilitée.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Exemple « traditionnel » mis à jour** : le champ `awsElasticBlockStore` a été supprimé (v1.27) ; l'exemple utilise désormais un volume `nfs`, toujours disponible en ligne dans un Pod.
+- **Access modes** : un 4e mode existe, **`ReadWriteOncePod`** (GA en v1.29), qui garantit qu'**un seul Pod** du cluster peut utiliser le volume (`ReadWriteOnce` limite à un seul **nœud**). Abréviations : RWO, ROX, RWX, RWOP.
+- **Autres champs utiles d'un PV** : `persistentVolumeReclaimPolicy`, `storageClassName`, `volumeMode` (`Filesystem` par défaut, ou `Block`), `nodeAffinity` (obligatoire pour les volumes `local`) et `mountOptions`.
+- **Cycle de vie d'un PV** : `Available` → `Bound` → `Released` → (`Failed`). Depuis la v1.31 (GA), le champ `status.lastPhaseTransitionTime` indique la date du dernier changement de phase.
+- **Provisionnement dynamique** : en pratique, les PV sont surtout créés **automatiquement** par une **StorageClass** et un pilote CSI ; la création manuelle de PV est réservée au stockage existant.
+- **`hostPath`** : comme le dit le cours, à réserver aux tests (clusters mono-nœud).
 
 ### À retenir
 

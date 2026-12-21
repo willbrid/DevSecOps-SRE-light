@@ -27,7 +27,7 @@ L'emplacement est fourni au kubelet de deux façons :
 
 ```bash
 ExecStart=/usr/local/bin/kubelet \
-  --pod-manifest-path=/etc/Kubernetes/manifests \
+  --pod-manifest-path=/etc/kubernetes/manifests \
   ...
 ```
 
@@ -49,10 +49,11 @@ staticPodPath: /etc/kubernetes/manifests
 
 ### Vérifier les static pods
 
-Créés **sans API server**, ils **n'apparaissent pas** dans un `kubectl` classique (sur un nœud autonome). On les vérifie via le runtime :
+Créés **sans API server**, ils **n'apparaissent pas** dans un `kubectl` classique (sur un nœud autonome). On les vérifie via le runtime (crictl pour un runtime CRI comme containerd ; `docker ps` uniquement si Docker est utilisé via cri-dockerd) :
 
 ```bash
-docker ps
+crictl ps
+crictl pods
 ```
 
 On y voit notamment le conteneur `pause` (infrastructure du pod).
@@ -96,9 +97,19 @@ kubectl get pods -n kube-system
 | Créé par | Le **kubelet** directement | Le **DaemonSet controller** (via l'API server) |
 | Control plane requis ? | ❌ Non | ✅ Oui |
 | But typique | Composants du **control plane** | Agents sur **chaque nœud** (monitoring, logging, réseau) |
-| Scheduler | **Ignoré** (bypass) | **Ignoré** (bypass) |
+| Scheduler | **Ignoré** (bypass) | **Utilisé** depuis la v1.12 (GA en v1.17) via une node affinity sur chaque nœud |
 
-> Point commun : **les deux contournent le kube-scheduler**.
+> Historiquement, **les deux contournaient le kube-scheduler**. Ce n'est plus vrai pour les DaemonSets : seuls les static pods contournent encore le scheduler.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Les DaemonSets ne contournent plus le scheduler** : depuis la v1.12 (GA en v1.17), leurs Pods sont planifiés par le scheduler par défaut. Seuls les **static pods** le contournent encore (le tableau a été corrigé).
+- **`crictl` plutôt que `docker ps`** : depuis la suppression du *dockershim* (v1.24), les nœuds utilisent un runtime CRI (containerd, CRI-O). On inspecte les conteneurs avec `crictl ps` et les sandboxes de Pods avec `crictl pods`.
+- **Flag `--pod-manifest-path` déprécié** : il fonctionne encore, mais la méthode recommandée est le champ **`staticPodPath`** du fichier `KubeletConfiguration` (`--config`). Le chemin standard est `/etc/kubernetes/manifests` (en minuscules).
+- **Restrictions des static pods** : ils ne peuvent pas référencer d'autres objets de l'API (ServiceAccount, ConfigMap, Secret, etc.), ni utiliser de conteneurs éphémères.
+- **Identifier un static pod** : son mirror pod porte l'annotation `kubernetes.io/config.mirror` et une `ownerReference` vers l'objet **Node**.
+- **Source HTTP** : le kubelet peut aussi charger des manifests depuis une URL (`staticPodURL`), en plus du dossier local.
+- **Terminologie** : la documentation parle de nœuds du **plan de contrôle** plutôt que de nœuds « master » ; les pods portent le nom du nœud (ex. `etcd-controlplane`).
 
 ### À retenir
 
@@ -106,7 +117,7 @@ kubectl get pods -n kube-system
 - **Uniquement des Pods** (pas de ReplicaSet/Deployment/Service).
 - Dans un cluster, un **mirror pod** en lecture seule apparaît dans l'API server ; le vrai contrôle se fait via le **fichier** (nom suffixé du nœud).
 - **Usage principal** : bootstrapper les **composants du control plane** (méthode de kubeadm), visibles dans **kube-system**.
-- vs **DaemonSet** : static pod = kubelet seul ; DaemonSet = controller via API server. **Tous deux ignorent le scheduler**.
+- vs **DaemonSet** : static pod = kubelet seul ; DaemonSet = controller via API server. Les static pods ignorent le scheduler ; les DaemonSets passent par lui depuis la v1.12.
 
 ### Liens utiles
 

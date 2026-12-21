@@ -64,10 +64,10 @@ kubectl label namespace <namespace> istio-injection=disabled
 
 **Étape 1** : supprimer ce qui a été déployé afin de pouvoir définir le label puis redéployer :
 ```bash
-kubectl delete -f ~/istio-1.31.0/samples/bookinfo/platform/kube/bookinfo.yaml
+kubectl delete -f ~/istio-1.31.0/samples/bookinfo/platform/kube/bookinfo.yaml -n bookinfo
 ```
 
-**Étape 2** : activer l'istio-injection dans le namespace `default` :
+**Étape 2** : activer l'istio-injection dans le namespace `bookinfo` :
 
 ```bash
 kubectl label namespace bookinfo istio-injection=enabled
@@ -96,6 +96,15 @@ Cette fois, les sidecars **sont bien là** et l'application tourne : chaque pod 
 | Activer l'injection | `kubectl label namespace bookinfo istio-injection=enabled` |
 | Supprimer | `kubectl delete -f .../bookinfo.yaml -n bookinfo` |
 | Redéployer | `kubectl apply -f .../bookinfo.yaml -n bookinfo` |
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Corrections** : le namespace à labelliser est bien `bookinfo` (et non `default`), et la suppression doit cibler le même namespace (`kubectl delete -f … -n bookinfo`).
+- **Sans supprimer l'application** : après avoir posé le label, un simple `kubectl rollout restart deployment -n bookinfo` recrée les Pods avec le sidecar.
+- **Label de révision** : avec une installation par révisions, on utilise `istio.io/rev=<révision>` à la place de `istio-injection=enabled`.
+- **Mode ambient** : au lieu de l'injection de sidecars, on peut ajouter le namespace au mesh ambient avec `kubectl label namespace bookinfo istio.io/dataplane-mode=ambient` ; les Pods restent alors en `1/1`.
+- **Exposer Bookinfo** : la documentation actuelle utilise la **Gateway API** (`samples/bookinfo/gateway-api/bookinfo-gateway.yaml`) ou la ressource Istio `Gateway` (`samples/bookinfo/networking/bookinfo-gateway.yaml`).
+- **Sidecar natif** : le conteneur `istio-proxy` peut être injecté comme **sidecar natif** de Kubernetes (`initContainers` + `restartPolicy: Always`, option `ENABLE_NATIVE_SIDECARS` d'istiod) ; il reste compté dans la colonne `READY` (`2/2`).
 
 ### À retenir
 

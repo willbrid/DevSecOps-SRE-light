@@ -41,6 +41,12 @@ Dans le modèle **pull-based**, les changements sont appliqués **depuis l'inté
 
 Le **push-based** offre un processus **rationalisé** initié par des systèmes externes, mais exige une **gestion soigneuse** des credentials sensibles. À l'inverse, le **pull-based** confine tous les changements **dans le cluster**, offrant une alternative **plus sécurisée**. Choisir la stratégie qui correspond aux **exigences de sécurité** et aux **pratiques opérationnelles** de l'organisation.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Les deux modèles restent d'actualité. En **push**, on évite aujourd'hui les credentials longue durée grâce à la **fédération d'identité OIDC** (ex. GitHub Actions vers EKS/GKE/AKS) et à des comptes de service au **RBAC minimal**.
+- En **pull**, l'agent n'a besoin que d'un accès en **lecture** au dépôt Git ou au registre OCI ; ses droits dans le cluster doivent être limités par **RBAC** (multi-tenancy Flux, AppProjects Argo CD).
+- Flux et Argo CD savent aussi tirer des manifests stockés comme **artefacts OCI** dans un registre, en plus de Git.
+
 ### À retenir
 
 - Le **déploiement** = build → test → mise en production ; deux modèles dans Kubernetes : **push** et **pull**.

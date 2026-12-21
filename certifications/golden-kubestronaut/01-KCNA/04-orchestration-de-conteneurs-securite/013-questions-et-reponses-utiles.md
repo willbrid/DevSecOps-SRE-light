@@ -27,3 +27,11 @@ Voici quelques points clés à retenir, organisés par thème.
 ### Réseau
 
 - **Rôle du Kube Proxy** : il assure la **connectivité entre les pods et les services** à travers les différents nœuds du cluster.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Comptes utilisateurs** : Kubernetes ne gère pas les utilisateurs humains et ne s'intègre **pas directement à LDAP**. Il s'appuie sur des **certificats clients**, **OIDC** ou un **webhook** d'authentification, qui peuvent eux-mêmes interroger un annuaire LDAP.
+- **Node authorizer** : il autorise les utilisateurs dont le nom commence par **`system:node:<nomDuNœud>`** et qui appartiennent au groupe **`system:nodes`**.
+- **OPA** : aujourd'hui surtout utilisé comme **webhook d'admission** (Gatekeeper) ; les **ValidatingAdmissionPolicy** (CEL, GA en v1.30) offrent une alternative intégrée.
+- **Authentification par mots de passe** : `--basic-auth-file` a été **supprimé** en v1.19.
+- **Kube Proxy** : il programme les règles réseau des Services (iptables par défaut, nftables recommandé, IPVS déprécié).

@@ -92,13 +92,22 @@ Sur un nœud 1 « tainté » en **NoExecute**, où seul le pod D tolère le tain
 
 → Pour **cibler** un nœud spécifique, utiliser la **node affinity**.
 
-#### Le taint par défaut des nœuds master
+#### Le taint par défaut des nœuds master (control plane)
 
-Les nœuds **master** peuvent exécuter des pods, mais sont **taintés par défaut** pour empêcher les charges de travail non liées à la gestion d'y être planifiées. Pour voir ce taint :
+Les nœuds **master** (appelés aujourd'hui nœuds du **control plane**) peuvent exécuter des pods, mais sont **taintés par défaut** (`node-role.kubernetes.io/control-plane:NoSchedule`) pour empêcher les charges de travail non liées à la gestion d'y être planifiées. Pour voir ce taint :
 
 ```bash
 kubectl describe node <master-node-name>
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Taint du plan de contrôle** : le taint `node-role.kubernetes.io/master:NoSchedule` a été **supprimé** de kubeadm (v1.25). Les nœuds du plan de contrôle portent désormais **`node-role.kubernetes.io/control-plane:NoSchedule`**. Pour autoriser les Pods applicatifs dessus (cluster de test) : `kubectl taint nodes <nœud> node-role.kubernetes.io/control-plane:NoSchedule-`.
+- **Opérateur `Exists`** : une toleration peut ne pas préciser de `value` (`operator: "Exists"`) ; avec une `key` vide et `Exists`, elle tolère **tous** les taints.
+- **`tolerationSeconds`** (pour `NoExecute`) : durée pendant laquelle un Pod reste sur le nœud après l'apparition du taint. Chaque Pod reçoit automatiquement des tolérances de **300 s** pour `node.kubernetes.io/not-ready` et `node.kubernetes.io/unreachable`.
+- **Taints posés automatiquement** par le plan de contrôle : `node.kubernetes.io/not-ready`, `unreachable`, `memory-pressure`, `disk-pressure`, `pid-pressure`, `network-unavailable`, `unschedulable` (après un `kubectl cordon`).
+- **Supprimer un taint** : `kubectl taint nodes node1 app=blue:NoSchedule-`, ou plus simplement `kubectl taint nodes node1 app:NoSchedule-` (sans la valeur), ou `kubectl taint nodes node1 app-` (tous les effets de cette clé).
+- **Guillemets** : ils ne sont pas obligatoires en YAML pour `key`, `operator`, `value` et `effect`. Ils servent surtout à éviter qu'une valeur comme `true` ou `1` soit interprétée comme un booléen ou un nombre.
 
 ### À retenir
 

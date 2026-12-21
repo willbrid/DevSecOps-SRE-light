@@ -125,6 +125,15 @@ Trois méthodes pour passer, par exemple, de 3 à 6 replicas :
 | Mettre à jour un ReplicaSet | `kubectl replace -f replicaset-definition.yml` |
 | Scaler un ReplicaSet | `kubectl scale --replicas=6 -f replicaset-definition.yml` |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **ReplicationController : toujours disponible mais déconseillé**. Il n'est ni supprimé ni formellement déprécié, mais la documentation officielle recommande un **Deployment** (qui pilote un ReplicaSet).
+- **Ne pas créer de ReplicaSet directement** : la documentation recommande de passer par un **Deployment**. Un ReplicaSet seul ne met pas à jour les Pods existants quand `spec.template` change.
+- **Sélecteurs ensemblistes** : en plus de `matchLabels`, le ReplicaSet accepte **`matchExpressions`** (opérateurs `In`, `NotIn`, `Exists`, `DoesNotExist`). C'est ce qui le rend « plus avancé » que le ReplicationController.
+- **`spec.selector` est immuable** en `apps/v1` et doit correspondre aux labels du `template` (sinon l'API rejette l'objet).
+- **Scaling automatique** : utiliser un **HorizontalPodAutoscaler** (`autoscaling/v2`), ex. `kubectl autoscale rs myapp-replicaset --min=3 --max=10 --cpu-percent=80`.
+- **Scale-down** : l'annotation `controller.kubernetes.io/pod-deletion-cost` permet d'influencer l'ordre de suppression des Pods.
+
 ### À retenir
 
 - Le ReplicaSet assure **haute disponibilité, load balancing et scalabilité**.

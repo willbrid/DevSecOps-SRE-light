@@ -29,7 +29,8 @@ image: docker.io/library/nginx
 | Registre | Adresse | Description |
 |----------|---------|-------------|
 | **Docker Hub** | `docker.io` | Registre par défaut (images officielles et communautaires) |
-| **Google Container Registry (GCR)** | `gcr.io` | Nombreuses images liées à Kubernetes, publiques |
+| **Google Artifact Registry** (ex-GCR) | `*-docker.pkg.dev` (`gcr.io` redirigé) | Successeur de Google Container Registry, arrêté en 2025 |
+| **Registre Kubernetes** | `registry.k8s.io` | Images officielles de Kubernetes (remplace `k8s.gcr.io`, gelé depuis 2023) |
 | **Registres privés** | Variable | Pour applications internes confidentielles ; proposés par AWS, Azure, GCP |
 
 > **Bonne pratique** : restreindre l'accès à son dépôt par des **identifiants**, quel que soit le registre.
@@ -84,11 +85,21 @@ spec:
 
 > Le **nom du secret** référencé dans le pod (`regcred`) doit **correspondre** à celui utilisé lors de sa création.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Google Container Registry (GCR) a été arrêté** : Google l'a remplacé par **Artifact Registry** (les écritures sur `gcr.io` ont cessé en 2025, les domaines `gcr.io` étant redirigés vers Artifact Registry). Le tableau a été mis à jour.
+- **Registre officiel de Kubernetes** : **`registry.k8s.io`** remplace `k8s.gcr.io`, gelé depuis avril 2023.
+- **Identifiants de pull au niveau du ServiceAccount** : on peut ajouter `imagePullSecrets` au ServiceAccount pour qu'ils soient injectés automatiquement dans tous ses Pods.
+- **Fournisseurs d'identifiants du kubelet** (*credential provider plugins*, GA) : le kubelet peut obtenir des identifiants dynamiques (ECR, Artifact Registry, ACR) sans Secret. Dans les versions récentes (bêta depuis la v1.34), ces plugins peuvent utiliser le **token du ServiceAccount du Pod**.
+- **Vérification d'autorisation des images en cache** (`KubeletEnsureSecretPulledImages`) : empêche un Pod sans identifiants d'utiliser une image privée déjà téléchargée par un autre Pod (bêta).
+- **`imagePullPolicy`** : `Always` vaut par défaut pour le tag `latest` (ou sans tag), sinon `IfNotPresent`. Utiliser des tags précis ou des **digests** (`@sha256:…`) améliore la reproductibilité.
+- **Chaîne d'approvisionnement** : signature d'images (Sigstore/cosign), scan de vulnérabilités (Trivy) et politiques d'admission (Kyverno, Gatekeeper) complètent ces bonnes pratiques.
+
 ### À retenir
 
 - Nommage des images : **`registre/compte/image`** → `nginx` = `docker.io/library/nginx`.
 - Le compte **`library`** héberge les **images officielles** ; registre par défaut = **Docker Hub** (`docker.io`).
-- Registres : **Docker Hub**, **GCR** (`gcr.io`), et **registres privés** (AWS/Azure/GCP).
+- Registres : **Docker Hub**, **registry.k8s.io** (images Kubernetes), **Artifact Registry** (ex-GCR), et **registres privés** (AWS/Azure/GCP).
 - Pour un registre privé dans Kubernetes : créer un **Secret `docker-registry`** puis le référencer via **`imagePullSecrets`** dans le pod.
 - Le nom du secret dans le pod doit **correspondre** exactement à celui créé.
 
@@ -96,5 +107,6 @@ spec:
 
 - Documentation officielle Kubernetes : https://kubernetes.io/docs/
 - Docker Hub : https://hub.docker.com/
-- Google Container Registry : https://cloud.google.com/container-registry
+- Google Artifact Registry (successeur de GCR) : https://cloud.google.com/artifact-registry
+- Registre d'images Kubernetes : https://registry.k8s.io
 - Kubernetes Basics (Qu'est-ce que Kubernetes ?) : https://kubernetes.io/docs/concepts/overview/what-is-kubernetes/

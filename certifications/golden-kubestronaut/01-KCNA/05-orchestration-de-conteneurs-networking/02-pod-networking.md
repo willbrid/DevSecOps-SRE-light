@@ -93,7 +93,7 @@ Solution : ajouter une route dans la table de routage de node 1, dirigeant le tr
 
 ```bash
 # Sur node 1
-ip route add 10.244.2.2 via 192.168.1.12
+ip route add 10.244.2.0/24 via 192.168.1.12
 ```
 
 Après cela, les pods de node 1 peuvent joindre ceux de node 2. Des **routes similaires** doivent être configurées sur **tous les nœuds**.
@@ -136,6 +136,15 @@ Le container runtime exécute le script ainsi :
 ./net-script.sh add <container> <namespace>   # à la création
 ./net-script.sh del <container> <namespace>   # à la suppression
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Modèle réseau officiel** : chaque Pod a sa propre IP (et peut avoir une IPv4 et une IPv6 en **dual-stack**, GA en v1.23) ; tous les Pods peuvent communiquer avec tous les autres Pods **sans NAT**, et les agents d'un nœud (kubelet…) peuvent joindre tous les Pods de ce nœud.
+- **Route inter-nœuds** : la route doit viser le **sous-réseau** du nœud distant (`10.244.2.0/24`) et non une seule IP de Pod (l'exemple a été corrigé).
+- **Allocation des CIDR par nœud** : en pratique, chaque nœud reçoit son sous-réseau via `spec.podCIDR(s)` (option `--allocate-node-cidrs` et `--cluster-cidr` du kube-controller-manager) ou via l'IPAM du CNI (Calico, Cilium).
+- **Masquerade** : la règle `iptables -t nat … MASQUERADE` de l'exemple sert au trafic sortant vers l'extérieur du cluster ; entre Pods, le modèle exige qu'il n'y ait **pas de NAT**.
+- **Le CNI est appelé par le container runtime**, pas directement par Kubernetes : depuis la v1.24, c'est containerd ou CRI-O qui invoque le plugin lors de la création du sandbox du Pod.
+- **Solutions courantes** : Calico, Cilium (eBPF), Flannel, Antrea ; Weave Net est abandonné. Les opérations `ADD`, `DEL`, `CHECK`, `VERSION` (et `STATUS`/`GC` depuis CNI 1.1) font partie de la spécification CNI.
 
 ### À retenir
 

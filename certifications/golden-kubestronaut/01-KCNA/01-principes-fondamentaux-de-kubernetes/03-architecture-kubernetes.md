@@ -37,9 +37,19 @@ Lors de l'installation, plusieurs composants essentiels forment le **plan de con
 - **`kubectl get nodes`** : liste tous les nœuds du cluster.
 
 ```bash
-kubectl run hello-minikube
+kubectl run hello-minikube --image=kicbase/echo-server:1.0
 kubectl cluster-info
 kubectl get nodes
 ```
 
 Ces commandes constituent la base d'une gestion efficace du cluster, avant d'aborder des fonctionnalités et concepts plus avancés.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Terminologie** : la documentation officielle parle de **nœuds du plan de contrôle** (*control plane nodes*) et non plus de *master nodes*. Le label et le taint `node-role.kubernetes.io/master` ont été supprimés de kubeadm (v1.25) au profit de `node-role.kubernetes.io/control-plane`. Le terme « minion » n'est plus utilisé depuis longtemps.
+- **Composant oublié : kube-proxy**. Il tourne sur chaque nœud et programme les règles réseau des **Services** (iptables par défaut, nftables recommandé, IPVS déprécié). Il est optionnel avec certains CNI (ex. Cilium).
+- **cloud-controller-manager** : composant optionnel du plan de contrôle qui contient la logique propre au fournisseur cloud.
+- **Container runtime** : Docker n'est plus un runtime direct depuis la v1.24 (suppression du *dockershim*). Les runtimes utilisés sont **containerd** et **CRI-O**, ou Docker Engine via l'adaptateur externe **cri-dockerd**.
+- **Le kubelet tourne aussi sur les nœuds du plan de contrôle** : avec kubeadm, il y lance les composants du plan de contrôle comme *static pods*.
+- **`kubectl run` exige `--image`** : depuis la v1.18, `kubectl run` crée uniquement un **Pod** et l'option `--image` est obligatoire (l'exemple a été corrigé en conséquence). Pour un Deployment, utiliser `kubectl create deployment`.
+- **`kubectl cluster-info`** affiche les adresses du plan de contrôle et de CoreDNS ; `kubectl cluster-info dump` sert au diagnostic détaillé.

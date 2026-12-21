@@ -94,6 +94,15 @@ Chaque KEP suit le cycle de vie suivant :
 
 **Flux typique** : `provisional` → `implementable` → `implemented` (ou bifurcation vers `deferred`, `rejected`, `withdrawn`, `replaced`).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Production Readiness Review (PRR)** : chaque KEP qui vise une nouvelle étape (alpha, bêta, GA) doit passer une revue de **préparation à la production** (supervision, mise à l'échelle, rollback), en plus de l'accord du SIG.
+- **Fichier `kep.yaml`** : en plus du `README.md`, chaque KEP contient un fichier de métadonnées (`kep.yaml`) indiquant le SIG propriétaire, les auteurs, l'étape visée (`alpha`/`beta`/`stable`), les versions et les feature gates.
+- **Suivi par release** : l'équipe **Enhancements** de chaque release suit les KEPs « opt-in » ; un KEP doit respecter les dates de gel (*enhancements freeze*, *code freeze*).
+- **Exemples récents** : KEP-5495 (dépréciation du mode IPVS de kube-proxy), KEP-3866 (mode nftables, GA en v1.33), KEP-1287 (*in-place resize*, GA en v1.35), KEP-2799 (réduction des tokens de ServiceAccount basés sur des Secrets).
+- **Dry run côté serveur** (KEP-576) : GA depuis la v1.18, utilisé par `kubectl apply --dry-run=server`.
+- **Rythme des releases** : 3 versions mineures par an (environ tous les 4 mois), chacune maintenue environ **14 mois**.
+
 ### À retenir
 
 - Un **KEP (Kubernetes Enhancement Proposal)** = processus **standard** pour proposer, documenter, discuter et implémenter une amélioration, à travers les cycles **alpha → beta → GA**.

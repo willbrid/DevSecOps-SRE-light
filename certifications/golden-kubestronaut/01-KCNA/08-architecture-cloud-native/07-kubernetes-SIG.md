@@ -73,6 +73,14 @@ Sous le Steering Committee se trouvent les **working groups** et les **SIGs** :
 
 La création d'un nouveau SIG (ou l'expansion des membres) commence par des **propositions communautaires**, examinées par le **Steering Committee** pour vérifier l'alignement avec les objectifs communautaires. Une fois approuvé, le SIG adopte sa **propre structure de gouvernance** via un processus de **nomination et d'élection** de ses leaders.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Chiffres à actualiser** : le dépôt `kubernetes/kubernetes` dépasse aujourd'hui **110 000 étoiles**, et le projet compte **des dizaines de milliers de contributeurs** cumulés (CNCF DevStats) ; Kubernetes reste le deuxième plus grand projet open-source après Linux.
+- **Steering Committee** : ses **7 membres** sont élus par la communauté (mandats de 2 ans, élections chaque année) ; la liste citée dans le cours est datée. Consulter `https://github.com/kubernetes/steering` pour la composition actuelle. Le Steering ne définit pas l'architecture technique (c'est le rôle du **SIG Architecture**) ; il gère la gouvernance, les règles des SIGs et les questions non techniques.
+- **Structure communautaire** : SIGs (propriétaires de code), **Working Groups** (temporaires et transversaux, sans code propre) et **Committees** (ex. Security Response Committee, Code of Conduct Committee).
+- **Exemples de SIGs actuels** : Architecture, API Machinery, Apps, Auth, Autoscaling, CLI, Cloud Provider, Cluster Lifecycle, Contributor Experience, Docs, Instrumentation, Multicluster, Network, Node, Release, Scalability, Scheduling, Security, Storage, Testing, Windows.
+- **Anniversaire** : Kubernetes a fêté ses **10 ans** en juin 2024 ; la CNCF a été créée en 2015 et Kubernetes en a été le premier projet, puis le premier **gradué** (2018).
+
 ### À retenir (synthèse)
 
 - Kubernetes : développé par **Google en 2014** (1er commit le 6 juin 2014), rejoint la **CNCF en 2016** ; projet open-source massif (3 000+ contributeurs).

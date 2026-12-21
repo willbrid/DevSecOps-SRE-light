@@ -24,10 +24,10 @@
 **Exemple concret** : une petite boutique de t-shirts en ligne doit envoyer un email de confirmation après un achat. Au lieu de gérer un serveur d'email, on implémente une **fonction** (ex. **AWS Lambda**), déclenchée automatiquement après l'achat, envoyant l'email via **SendGrid** ou **Amazon SES**. La plateforme FaaS **scale** la fonction selon le volume de requêtes.
 
 **Offres FaaS des principaux cloud providers** :
-- **AWS Lambda** et **AWS Fargate** (Amazon Web Services) ;
+- **AWS Lambda** (Amazon Web Services) — **AWS Fargate** est, lui, un service de **conteneurs serverless** (CaaS), pas du FaaS ;
 - **Azure Functions** (Microsoft Azure) ;
-- **Google Cloud Functions** (Google Cloud) ;
-- **IBM Cloud Functions**.
+- **Cloud Run functions** (Google Cloud, anciennement *Google Cloud Functions*) ;
+- **IBM Cloud Code Engine** (qui a remplacé **IBM Cloud Functions**, arrêté en 2024).
 
 ### Kubernetes Serverless : l'approche hybride
 
@@ -48,10 +48,18 @@ Le **Kubernetes serverless** combine la **scalabilité de Kubernetes** avec la *
 - Le **FaaS** offre une exécution de code **efficace, event-driven** et en **pay-as-you-go** ;
 - Le **Kubernetes serverless** combine l'**orchestration de conteneurs** avec les **avantages opérationnels du serverless**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Fargate n'est pas du FaaS** : AWS Fargate exécute des **conteneurs** sans gestion de serveurs (CaaS), alors qu'AWS Lambda exécute des **fonctions**.
+- **Noms actuels** : Google Cloud Functions s'appelle désormais **Cloud Run functions** (2024) ; **IBM Cloud Functions** a été **arrêté** en 2024 au profit d'**IBM Cloud Code Engine** (la liste a été mise à jour).
+- **Knative** est un projet de la **CNCF** (composants **Serving** pour le scale-to-zero et le routage, **Eventing** pour les événements, et **Functions**). **OpenFaaS** reste une alternative, avec une édition communautaire et une édition commerciale.
+- **Autres briques serverless sur Kubernetes** : **KEDA** (autoscaling sur événements, gradué CNCF), **CloudEvents** (format standard d'événements, gradué CNCF) et **WebAssembly** (SpinKube, runwasi) pour des démarrages très rapides.
+- **Démarrage à froid** (*cold start*) : principale contrepartie du scale-to-zero ; on la limite avec un nombre minimal d'instances.
+
 ### À retenir
 
 - **Serverless** = le cloud provider gère l'infrastructure (provisioning, maintenance, scaling) ; vous ne gérez que votre **code métier** (« sans gestion de serveur », pas « sans serveur »).
 - **FaaS** = petites **fonctions** déclenchées par des **événements** (HTTP, messages), en **pay-as-you-go** (payer uniquement à l'exécution), idéal pour un trafic imprévisible.
-- Offres FaaS : **AWS Lambda/Fargate, Azure Functions, Google Cloud Functions, IBM Cloud Functions**.
+- Offres FaaS : **AWS Lambda, Azure Functions, Cloud Run functions (ex-Google Cloud Functions), IBM Cloud Code Engine** (Fargate = conteneurs serverless).
 - **Kubernetes serverless** = approche **hybride** (scalabilité de Kubernetes + simplicité du serverless) via **Knative** et **OpenFaaS** (scaling, event triggering, lifecycle management auto).
 - Bénéfices : moins de gestion d'infra, coûts réduits, productivité accrue.

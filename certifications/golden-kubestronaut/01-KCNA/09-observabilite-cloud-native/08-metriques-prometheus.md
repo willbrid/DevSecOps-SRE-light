@@ -28,7 +28,7 @@ node_cpu_seconds_total{cpu="2",mode="idle"} 283288.12
 
 ### Horodatage et collecte des métriques
 
-À chaque **collecte**, Prometheus collecte non seulement la valeur mais aussi le **timestamp** — un **timestamp Unix** (nombre de secondes depuis le **1er janvier 1970 UTC**). Cela garantit un enregistrement précis dans le temps.
+À chaque **collecte**, Prometheus collecte non seulement la valeur mais aussi le **timestamp** — un **timestamp Unix** (temps écoulé depuis le **1er janvier 1970 UTC**, stocké par Prometheus avec une précision à la **milliseconde**). Cela garantit un enregistrement précis dans le temps.
 
 > Les timestamps Unix se convertissent en formats lisibles via des outils en ligne, mais la plupart des outils de dashboarding modernes le font **automatiquement** selon le fuseau horaire local.
 
@@ -101,7 +101,7 @@ cela signifie que 95 % des requêtes ont un temps de réponse inférieur ou éga
 ### Conventions de nommage des métriques
 
 - Les noms doivent **clairement indiquer** la fonctionnalité mesurée ;
-- Caractères valides : **lettres ASCII, chiffres, underscores, deux-points** ;
+- Caractères **recommandés** : **lettres ASCII, chiffres, underscores, deux-points** (`[a-zA-Z_:][a-zA-Z0-9_:]*`). Depuis **Prometheus 3.0**, les noms et labels **UTF-8** (ex. `http.server.duration`) sont acceptés, mais doivent alors être **entre guillemets** en PromQL (`{"http.server.duration"}`) ; le jeu de caractères classique reste la bonne pratique ;
 - **Éviter les deux-points (`:`)** dans les noms de métriques : ils sont **réservés aux recording rules** de Prometheus.
 
 ### Les labels en détail
@@ -139,6 +139,13 @@ static_configs:
 ```
 
 → Ces labels permettent de **tracer chaque métrique jusqu'à sa source**, facilitant monitoring et troubleshooting.
+
+### Mises à jour par rapport à la documentation officielle
+
+- Depuis **Prometheus 3.0**, les noms de métriques et de labels peuvent contenir des caractères **UTF-8** (utile pour OpenTelemetry), à condition de les mettre **entre guillemets** en PromQL. La convention classique (`[a-zA-Z_:][a-zA-Z0-9_:]*`, sans `:` hors recording rules) reste recommandée.
+- Les **native histograms** (stables depuis Prometheus 3.8) sont une alternative aux histogrammes classiques : buckets **exponentiels automatiques**, plus précis et moins coûteux en séries. Les composants Kubernetes les exposent en **beta** depuis **v1.37**.
+- Les timestamps sont stockés en **millisecondes** depuis l'epoch Unix.
+- Les 4 types (counter, gauge, histogram, summary) restent valables. Les **summaries** ne sont **pas agrégeables** entre instances : préférer les histogrammes quand on doit agréger.
 
 ### À retenir
 

@@ -34,6 +34,14 @@ Pour un autoscaling Cloud Native véritable, **trois éléments** sont nécessai
 - **VPA** → scaling **vertical** au niveau des **pods** (pods plus puissants) ;
 - **Cluster Autoscaler** → scaling **horizontal** au niveau des **nœuds** (plus de nœuds).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Redimensionnement en place** (*in-place resize*, GA en v1.35) : le scaling vertical d'un Pod peut désormais se faire **sans recréer le Pod** (CPU et mémoire), ce qui rend le VPA beaucoup moins disruptif.
+- **Ressources au niveau du Pod** (GA en v1.38) : `spec.resources` permet de définir un budget CPU/mémoire pour l'ensemble du Pod, redimensionnable lui aussi en place.
+- **Autoscaling piloté par les événements** : **KEDA** (projet **gradué** de la CNCF) étend le HPA avec des dizaines de sources d'événements (files de messages, Kafka, Prometheus…) et permet le **scale-to-zero**.
+- **Autoscaling des nœuds** : en plus du **Cluster Autoscaler**, **Karpenter** (projet du SIG Autoscaling) provisionne directement des nœuds adaptés aux Pods en attente (AWS, Azure…).
+- **Rappel** : le HPA et le VPA ne doivent pas piloter la **même métrique** (CPU/mémoire) sur la même charge de travail.
+
 ### À retenir
 
 - **Autoscaling** = ajustement **automatique** des ressources selon la **demande en temps réel** (gère pics et creux).

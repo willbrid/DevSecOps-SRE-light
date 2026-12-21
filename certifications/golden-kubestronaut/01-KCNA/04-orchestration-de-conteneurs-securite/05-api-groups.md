@@ -39,7 +39,6 @@ Contient les ressources **fondamentales** :
 
 Organisent les fonctionnalités **plus récentes**, par catégorie :
 - **apps** → **Deployments**, **ReplicaSets**, **StatefulSets** ;
-- **extensions** ;
 - **networking** (networking.k8s.io) → Network Policies ;
 - **storage** ;
 - **authentication**, **authorization** ;
@@ -103,6 +102,16 @@ curl http://localhost:8001
 | **kubectl proxy** | Proxy **HTTP** qui transmet vos requêtes à l'API server via les identifiants du **kubeconfig**. |
 
 → Ce sont **deux composants distincts** à ne pas confondre.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Groupe `extensions` supprimé** : les dernières ressources de `extensions/v1beta1` (Ingress) ont été retirées en v1.22. Il ne fait plus partie des groupes servis (il a été retiré de la liste).
+- **`/healthz` est déprécié** au profit de **`/livez`** et **`/readyz`** (avec un détail par vérification : `/readyz?verbose`).
+- **Endpoint `/logs`** : il dépend de l'option `--enable-logs-handler`, dépréciée ; il ne faut plus compter dessus pour l'intégration de logs.
+- **Verbes complets** : `get`, `list`, `watch`, `create`, `update`, **`patch`**, `delete`, **`deletecollection`**, plus des verbes spéciaux (`impersonate`, `bind`, `escalate`, `approve`, `use`).
+- **Découverte agrégée** (GA en v1.30) : `/api` et `/apis` renvoient la liste complète des ressources en une seule requête, ce qui accélère kubectl.
+- **Versions d'API** : `alpha` (désactivée par défaut), `beta` (les nouvelles API bêta sont **désactivées par défaut** depuis la v1.24) et `v1` stable. Commandes utiles : `kubectl api-versions` et `kubectl api-resources -o wide` (affiche les verbes).
+- **Groupes courants** : `apps`, `batch`, `autoscaling`, `networking.k8s.io`, `rbac.authorization.k8s.io`, `storage.k8s.io`, `policy`, `coordination.k8s.io`, `discovery.k8s.io` (EndpointSlices), `resource.k8s.io` (DRA), `admissionregistration.k8s.io`.
 
 ### À retenir
 

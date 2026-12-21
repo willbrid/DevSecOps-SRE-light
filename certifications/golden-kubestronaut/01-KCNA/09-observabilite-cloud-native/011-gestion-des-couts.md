@@ -47,7 +47,15 @@ Toutes les ressources n'ont **pas besoin de tourner en continu** :
 - **Azure Cost Management and Billing** (Azure).
 
 **Outils tiers** :
-- **Harness**, **Kubecost**, **Cloudability**, **Densify**, **CloudZero**.
+- **Harness**, **Kubecost** (racheté par IBM), **Cloudability** (Apptio/IBM), **Densify**, **CloudZero** ;
+- **OpenCost** : projet **open source CNCF** (base de Kubecost) dédié à la mesure des coûts Kubernetes.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **OpenCost** est le projet **open source CNCF** (incubating) de référence pour mesurer les coûts Kubernetes (par namespace, deployment, label…) ; il sert de base à **Kubecost**, racheté par **IBM** en 2024. Cloudability fait aussi partie d'IBM via Apptio.
+- Les modèles d'engagement incluent aussi les **Savings Plans** (AWS) et les **Committed Use Discounts** (GCP), en plus des instances réservées.
+- Côté Kubernetes, le rightsizing s'appuie sur le **VPA**, le **redimensionnement in-place des pods** et des autoscalers de nœuds comme **Cluster Autoscaler** ou **Karpenter**, qui sait utiliser les instances **Spot**.
+- Discipline associée : le **FinOps** (FinOps Foundation, Linux Foundation).
 
 ### À retenir
 
@@ -55,7 +63,7 @@ Toutes les ressources n'ont **pas besoin de tourner en continu** :
 - **3 types d'instances** : **On-demand** (flexible, cher), **Reserved** (engagement → ~30% de réduction), **Spot** (jusqu'à 90% de réduction, mais interruptible).
 - **Rightsizing** : éviter l'**over-provisioning** (gaspillage) et l'**under-provisioning** (perf) via l'**autoscaling** et des **node pools** aux limites bien définies.
 - **Scheduling** : éteindre les ressources non essentielles (nuits, week-ends) et **supprimer les ressources inutilisées** (coûts + sécurité).
-- **Outils** : natifs (AWS Cost Explorer, Azure Cost Management) et tiers (Kubecost, Harness, Cloudability, Densify, CloudZero).
+- **Outils** : natifs (AWS Cost Explorer, Azure Cost Management) et tiers (Kubecost, Harness, Cloudability, Densify, CloudZero), plus **OpenCost** (open source, CNCF).
 
 ### Liens utiles
 

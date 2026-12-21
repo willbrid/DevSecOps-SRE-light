@@ -41,15 +41,16 @@ GitOps traite le **dépôt Git comme la source de vérité faisant autorité** :
 #### Flux (Flux CD)
 
 - Outil **Kubernetes-native** qui synchronise en continu l'état de Kubernetes avec les fichiers de config d'un dépôt Git ;
-- Développé par **Weaveworks**, désormais **projet CNCF graduated** ;
-- Utilise un **modèle pull-based**.
-- **Limite** : ne surveille qu'**un seul dépôt Git** et ne déploie que vers **un seul cluster et namespace** → scalabilité restreinte dans les environnements complexes.
+- Créé par **Weaveworks** (société fermée en 2024), désormais **projet CNCF graduated** maintenu par la communauté ;
+- Utilise un **modèle pull-based** ;
+- Architecture modulaire (**GitOps Toolkit** : source-controller, kustomize-controller, helm-controller…) : **Flux v2** gère **plusieurs dépôts** (Git, OCI, Helm), le **multi-tenancy** et plusieurs namespaces/clusters.
+- **Historique** : la limite « un seul dépôt Git / un seul namespace par installation » concernait **Flux v1**, aujourd'hui **archivé** (fin de vie en 2022).
 
 #### Argo CD
 
 - Outil GitOps **déclaratif** conçu spécifiquement pour Kubernetes ;
-- **Plus flexible que Flux** : une seule installation peut surveiller **plusieurs dépôts Git** et déployer vers **plusieurs namespaces** ;
-- Développé initialement chez **Intuit**, désormais projet **CNCF** ;
+- Une seule installation peut surveiller **plusieurs dépôts Git** et déployer vers **plusieurs namespaces et clusters** ; propose une **web UI** riche ;
+- Développé initialement chez **Intuit**, désormais projet **CNCF graduated** (2022) ;
 - Application **Kubernetes-native** en **modèle pull-based**.
 
 #### Jenkins X
@@ -62,21 +63,28 @@ GitOps traite le **dépôt Git comme la source de vérité faisant autorité** :
 
 | Aspect | **Flux** | **Argo CD** |
 |--------|----------|-------------|
-| Dépôts surveillés | **Un seul** | **Plusieurs** |
-| Déploiement | Un seul cluster/namespace | **Plusieurs namespaces** |
+| Dépôts surveillés | **Plusieurs** (Flux v2 ; un seul en Flux v1, archivé) | **Plusieurs** |
+| Déploiement | Plusieurs namespaces/clusters | **Plusieurs namespaces/clusters** |
 | Modèle | Pull-based | Pull-based |
-| Origine | Weaveworks (CNCF graduated) | Intuit (CNCF) |
-| Flexibilité | Limitée | **Supérieure** |
+| Origine | Weaveworks (CNCF graduated) | Intuit (CNCF graduated) |
+| Interface | CLI + CRD (UI via outils tiers) | **Web UI intégrée** + CLI + CRD |
 
 
 GitOps révolutionne la gestion d'infrastructure en utilisant **Git comme source de vérité centralisée et fiable**. Tous les changements sont **suivis, versionnés et audités**. En synchronisant et déployant automatiquement, GitOps aide à maintenir la **cohérence**, réduire les **erreurs manuelles** et rationaliser le **continuous delivery**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- La limite « un seul dépôt Git / un seul cluster et namespace » concernait **Flux v1**, **archivé** depuis 2022. **Flux v2** (GitOps Toolkit) gère plusieurs sources (Git, OCI, buckets, Helm), le **multi-tenancy** et le multi-cluster. Le texte et le tableau comparatif ont été corrigés.
+- **Weaveworks**, la société qui a créé Flux, a **fermé en 2024** ; Flux reste un projet **CNCF graduated** maintenu par la communauté.
+- **Argo CD** est **CNCF graduated** depuis **décembre 2022** et en est à la série **3.x** ; il gère plusieurs clusters et propose une web UI.
+- **Jenkins X** existe toujours (projet de la CD Foundation), mais il est bien moins adopté que Flux et Argo CD.
 
 ### À retenir
 
 - **GitOps** = gérer Kubernetes via un **dépôt Git comme source unique de vérité** (infrastructure as code), avec synchronisation automatique vers les clusters.
 - **Workflow** : commit → **PR** → revue/approbation → l'outil GitOps **pull** et déploie ; évite les changements manuels non coordonnés (source de conflits).
 - Les outils GitOps **surveillent les divergences** entre Git et le cluster, et **reconcilent** (mise à jour ou rollback automatique).
-- **3 outils clés** : **Flux** (Kubernetes-native, 1 dépôt/1 namespace, CNCF graduated), **Argo CD** (déclaratif, multi-dépôts/multi-namespaces, plus flexible), **Jenkins X** (CI/CD complet, plus complexe).
+- **3 outils clés** : **Flux** (Kubernetes-native, modulaire, multi-dépôts en v2, CNCF graduated), **Argo CD** (déclaratif, multi-dépôts/multi-clusters, web UI, CNCF graduated), **Jenkins X** (CI/CD complet, plus complexe).
 - Bénéfices : **reproductibilité, traçabilité, automatisation, rollbacks faciles**, cohérence et audit.
 
 ### Liens utiles

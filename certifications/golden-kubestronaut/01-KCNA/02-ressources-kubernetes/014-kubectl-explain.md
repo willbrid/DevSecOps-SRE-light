@@ -70,6 +70,13 @@ kubectl explain deployment --output=plaintext-openapiv2
 | `--api-version` | *(vide)* | Utilise la version d'API donnée (`group/version`) de la ressource. |
 | `--output` | `plaintext` | Format de rendu du schéma. Valeurs valides : `plaintext`, `plaintext-openapiv2`. |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **OpenAPI v3 par défaut** : depuis la v1.27, `kubectl explain` utilise le schéma **OpenAPI v3** publié par l'API Server (plus riche, avec les types et les champs requis). Le format `plaintext-openapiv2` reste disponible comme solution de repli.
+- **Version d'API dans le chemin** : on peut aussi écrire `kubectl explain deployments.v1.apps` ou utiliser `--api-version=apps/v1`.
+- **Ressources personnalisées** : `kubectl explain` fonctionne aussi pour les **CRD** si leur schéma est publié.
+- **Compléments utiles** : `kubectl api-resources` (colonnes `SHORTNAMES`, `APIVERSION`, `NAMESPACED`) et `kubectl api-versions` (liste des groupes/versions disponibles).
+
 ### À retenir
 
 - `kubectl explain <ressource>` = **documentation intégrée** des champs d'une ressource, directement dans le terminal.

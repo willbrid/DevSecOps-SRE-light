@@ -118,6 +118,15 @@ Les annotations **n'affectent pas** la façon dont le système groupe ou sélect
 | Utilisées par les selectors ? | ✅ Oui | ❌ Non |
 | Exemples | `app: App1`, `function: Front-end` | `buildversion: "1.34"`, contact |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Syntaxe des sélecteurs** : en plus de l'égalité (`app=App1`, `app!=App1`), kubectl accepte les sélecteurs **ensemblistes** : `kubectl get pods -l 'env in (prod,staging)'`, `-l '!canary'`. Plusieurs critères séparés par une virgule sont combinés par un **ET**.
+- **`matchExpressions`** : les ReplicaSets, Deployments, DaemonSets, Jobs et NetworkPolicies acceptent `matchExpressions` (opérateurs `In`, `NotIn`, `Exists`, `DoesNotExist`). Les **Services** n'acceptent que l'égalité simple (`selector:` en clé/valeur).
+- **Labels recommandés** par la documentation officielle : `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/version`, `app.kubernetes.io/component`, `app.kubernetes.io/part-of`, `app.kubernetes.io/managed-by`.
+- **Règles de syntaxe** : clé de 63 caractères maximum (avec un préfixe DNS optionnel, ex. `example.com/role`) ; valeurs de 63 caractères maximum. Les préfixes `kubernetes.io/` et `k8s.io/` sont réservés au projet.
+- **Commandes utiles** : `kubectl get pods --show-labels`, `kubectl label pod <pod> env=prod`, `kubectl annotate pod <pod> owner=team-a`.
+- **Le selector d'un Deployment/ReplicaSet est immuable** en `apps/v1`.
+
 ### À retenir
 
 - **Labels** = paires clé-valeur pour caractériser les objets ; **selectors** = requêtes pour les filtrer.

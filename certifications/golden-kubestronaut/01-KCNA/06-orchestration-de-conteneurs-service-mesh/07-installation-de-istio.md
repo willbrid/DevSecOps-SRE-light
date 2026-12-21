@@ -90,6 +90,15 @@ Istio **étend Kubernetes** : on peut donc voir des **CRDs (Custom Resource Defi
 kubectl get crds | grep -i istio
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Gateways selon le profil** : le profil **`default`** installe `istiod` et une **Ingress Gateway** ; seul le profil **`demo`** ajoute l'**Egress Gateway**. Le profil **`minimal`** n'installe que `istiod`, et le profil **`ambient`** installe le mode sans sidecar (istiod, CNI, ztunnel).
+- **Gateways recommandées** : Istio recommande de déployer les passerelles **séparément** du control plane (chart Helm `gateway`, ou automatiquement via la **Gateway API** de Kubernetes).
+- **Installation Helm** : charts `base` (CRD), `istiod`, puis `gateway` (et `cni`, `ztunnel` pour le mode ambient), depuis le dépôt `https://istio-release.storage.googleapis.com/charts`.
+- **Mises à jour** : Istio supporte une montée de version **en place** ou par **révisions** (*canary upgrade*, `--set revision=1-xx`) ; chaque version est supportée environ six mois.
+- **Vérifier les prérequis** : `istioctl x precheck` avant l'installation, et `istioctl verify-install` après.
+- **Gateway API** : installer les CRD Gateway API (`kubectl apply -f` du manifeste standard) si l'on veut utiliser `Gateway`/`HTTPRoute`.
+
 ### À retenir
 
 - **Installer istioctl** d'abord : `curl -L https://istio.io/downloadIstio | sh -`, puis ajouter `bin/` au **PATH**.

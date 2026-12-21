@@ -74,6 +74,14 @@ Bien que les ClusterRoles et les ClusterRoleBindings soient principalement utili
 
 Kubernetes crée **plusieurs cluster roles par défaut** à l'initialisation du cluster. Ils sont prêts à l'emploi et couvrent diverses tâches administratives.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **ClusterRoles par défaut** (orientés utilisateurs) : **`cluster-admin`** (tous les droits), **`admin`** (tous les droits dans un namespace via un RoleBinding), **`edit`** (lecture/écriture sans gestion des rôles) et **`view`** (lecture seule, sans les Secrets). Les rôles préfixés par `system:` sont réservés aux composants.
+- **Réutiliser un ClusterRole dans un namespace** : un **RoleBinding** peut référencer un **ClusterRole** ; les droits ne s'appliquent alors **qu'au namespace du RoleBinding**. C'est la pratique recommandée pour éviter de dupliquer les Roles.
+- **Agrégation** : un ClusterRole peut agréger d'autres ClusterRoles via `aggregationRule` et des labels (ex. `rbac.authorization.k8s.io/aggregate-to-edit: "true"`), mécanisme utilisé pour étendre `admin`/`edit`/`view` aux CRD.
+- **Création impérative** : `kubectl create clusterrole node-reader --verb=get,list --resource=nodes` et `kubectl create clusterrolebinding … --clusterrole=node-reader --user=…`.
+- **Ressources non liées à un objet** : seuls les ClusterRoles peuvent autoriser des URL comme `/healthz` ou `/metrics` (`nonResourceURLs`).
+
 ### À retenir
 
 - **ClusterRole + ClusterRoleBinding** = équivalents des Role/RoleBinding mais à l'**échelle du cluster**.

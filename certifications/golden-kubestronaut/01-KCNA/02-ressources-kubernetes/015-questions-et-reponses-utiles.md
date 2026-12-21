@@ -53,3 +53,13 @@ Voici quelques points clés à retenir, organisés par thème.
 
 - **Namespace créé au démarrage contenant les services internes** (réseau et DNS) : le namespace **`kube-system`**.
 - **Namespace contenant les ressources accessibles à tous les utilisateurs** : le namespace **`kube-public`**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **ReplicationController** : toujours disponible, mais la documentation recommande le **Deployment** (qui pilote des ReplicaSets) pour la réplication.
+- **Selector du ReplicaSet** : il peut aussi utiliser **`matchExpressions`** (sélecteurs ensemblistes), pas seulement `matchLabels`.
+- **Commandes impératives** : `kubectl create -f`, `replace -f` et `delete -f` relèvent de la **configuration d'objets impérative** selon la documentation officielle.
+- **Last applied configuration** : `kubectl create --save-config` l'enregistre aussi. Avec **Server-Side Apply**, le suivi passe par `metadata.managedFields`.
+- **Namespaces créés au démarrage** : `default`, `kube-system`, `kube-public` et **`kube-node-lease`** (heartbeats des nœuds).
+- **Scaling** : en plus de l'ajout manuel de nœuds, le **Cluster Autoscaler** (ou Karpenter) ajoute automatiquement des nœuds quand des Pods restent `Pending` faute de ressources.
+- **Flag `--record`** : déprécié, remplacé par l'annotation `kubernetes.io/change-cause`.

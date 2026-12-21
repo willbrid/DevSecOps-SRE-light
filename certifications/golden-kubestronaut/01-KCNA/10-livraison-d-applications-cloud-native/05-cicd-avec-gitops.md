@@ -28,7 +28,7 @@ Scénario typique :
 Après que la nouvelle image est disponible dans le registry :
 1. Le **dépôt des manifests** est mis à jour avec la **nouvelle version d'image** (les YAML référençant l'image sont modifiés) ;
 2. Les changements sont **commités** ;
-3. Une **pull request (PR)** est créée pour merger ces mises à jour dans la branche **master** ;
+3. Une **pull request (PR)** est créée pour merger ces mises à jour dans la branche principale (**main**, anciennement **master**) ;
 4. Après **revue et approbation** (par un project manager ou architecte), la PR est **mergée** ;
 5. Une fois mergée, **ArgoCD détecte automatiquement** les changements et **synchronise** l'état du cluster pour correspondre à la config désirée → déploie la nouvelle version.
 
@@ -38,8 +38,8 @@ Après que la nouvelle image est disponible dans le registry :
 
 Au-delà des déploiements automatisés, GitOps avec ArgoCD offre un **mécanisme de rollback fiable**. En cas de problème, on peut revenir à une version stable antérieure :
 ```bash
-argocd app history
-argocd app rollback <APP_NAME> <REVISION>
+argocd app history <APP_NAME>
+argocd app rollback <APP_NAME> <REVISION>   # l'auto-sync doit être désactivé
 ```
 
 ### Schéma du pipeline complet (CI + CD)
@@ -57,13 +57,20 @@ Mise à jour du dépôt manifests (nouvelle version d'image) → commit → PR �
 ArgoCD (dans le cluster) détecte → synchronise → déploie la nouvelle version
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- `argocd app history` exige le **nom de l'application**. `argocd app rollback` est **refusé si l'auto-sync est activé** : il faut d'abord le désactiver. En GitOps pur, on préfère faire un **`git revert`** dans le dépôt des manifests.
+- La branche par défaut s'appelle désormais **`main`** sur GitHub et GitLab (anciennement `master`).
+- La mise à jour du tag d'image dans le dépôt des manifests peut être automatisée par **Argo CD Image Updater** ou par les contrôleurs **image automation** de Flux.
+- Argo CD sait combiner **plusieurs sources** dans une même Application, ce qui permet de séparer un chart Helm et ses fichiers values (voir le lien *Multiple Sources*).
+
 ### À retenir
 
 - Le CI/CD avec GitOps utilise **deux dépôts Git** : un pour le **code applicatif** (+ images), un pour les **manifests Kubernetes** (état désiré).
 - **CI** : commit → tests unitaires → build artefacts → build image Docker → push vers le **registry**.
 - **CD** : mise à jour du dépôt manifests → **PR** → revue/approbation → merge → **ArgoCD** détecte et **synchronise/déploie** automatiquement.
 - **ArgoCD** est un **operator** déployé dans le cluster qui **réconcilie** en continu l'état réel avec l'état désiré (modèle **pull-based**).
-- **Rollback** facile via `argocd app history` et `argocd app rollback <APP_NAME> <REVISION>`.
+- **Rollback** facile via `argocd app history <APP_NAME>` et `argocd app rollback <APP_NAME> <REVISION>` (auto-sync désactivé) ; en GitOps pur, on préfère un **`git revert`** dans le dépôt des manifests.
 
 ### Liens utiles
 

@@ -65,7 +65,7 @@ operator: Exists
 |------|-------------|
 | **requiredDuringSchedulingIgnoredDuringExecution** | Le scheduler **impose** un nœud satisfaisant les règles. Si aucun ne correspond, le pod **reste non planifié**. Les changements de labels après exécution sont **ignorés**. |
 | **preferredDuringSchedulingIgnoredDuringExecution** | Le scheduler **tente** de respecter les règles ; si aucun nœud ne correspond, le pod peut être placé **ailleurs**. Changements de labels ignorés après exécution. |
-| **requiredDuringSchedulingRequiredDuringExecution** | Le scheduler **impose** un nœud satisfaisant les règles. Si aucun ne correspond, le pod **reste non planifié**. Les changements de labels après exécution ne sont pas **ignorés** et les pods sont évincés si les règles ne sont pas respectées. |
+| **requiredDuringSchedulingRequiredDuringExecution** *(prévu, non implémenté)* | Type **annoncé mais jamais implémenté** dans Kubernetes : il imposerait un nœud conforme au scheduling **et** évincerait les pods si les labels changent après coup. Il n'est pas utilisable dans un manifeste. |
 
 ### Scheduling vs Execution (à bien comprendre)
 
@@ -80,6 +80,15 @@ Les règles s'appliquent en deux phases :
 Les noms se lisent en deux parties : `<Required/Preferred>DuringScheduling` + `<Required/Ignored>DuringExecution` :
 - **DuringScheduling** : Required (obligatoire) ou Preferred (souhaité) → au moment de la planification.
 - **DuringExecution** : Ignored (on ignore les changements) ou Required (on expulse si non-conforme, futur).
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Opérateurs complets** : en plus de `In`, `NotIn` et `Exists`, la node affinity accepte **`DoesNotExist`**, **`Gt`** et **`Lt`** (comparaison numérique de la valeur du label). `NotIn` et `DoesNotExist` permettent l'**anti-affinité** de nœud.
+- **`requiredDuringSchedulingRequiredDuringExecution` n'existe pas** : ce type a été annoncé dans la documentation comme une évolution future, mais il n'a **jamais été implémenté**. Les deux seuls types utilisables sont `requiredDuringSchedulingIgnoredDuringExecution` et `preferredDuringSchedulingIgnoredDuringExecution` (la ligne du tableau a été corrigée).
+- **Pondération** : `preferredDuringScheduling…` attend une liste d'entrées avec un **`weight`** (1 à 100) et une `preference` ; le scheduler additionne les poids des préférences satisfaites.
+- **Logique ET/OU** : plusieurs `nodeSelectorTerms` sont combinés par un **OU** ; plusieurs `matchExpressions` dans un même terme sont combinées par un **ET**. Si `nodeSelector` et `nodeAffinity` sont présents, **les deux** doivent être satisfaits.
+- **Affinité entre Pods** : `podAffinity` / `podAntiAffinity` (placement par rapport à d'autres Pods, avec un `topologyKey`) et **`topologySpreadConstraints`** (répartition homogène entre zones/nœuds) complètent la node affinity.
+- **Affinité par profil** : un profil du scheduler peut ajouter une node affinity commune à tous ses Pods (`addedAffinity` du plugin `NodeAffinity`).
 
 ### À retenir
 

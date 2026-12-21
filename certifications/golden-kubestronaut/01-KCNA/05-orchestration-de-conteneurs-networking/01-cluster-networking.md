@@ -21,7 +21,7 @@ Chaque nœud doit disposer d'au moins une **interface réseau** configurée avec
 | **10257** | **kube-controller-manager** | Fonctionnement du controller manager |
 | **30000–32767** | **worker nodes** | Exposition des services aux utilisateurs externes (plage NodePort) |
 | **2379** | **etcd** | Stockage clé-valeur du cluster |
-| **2380** | **etcd** (peer) | Communication entre clients etcd si **plusieurs masters** |
+| **2380** | **etcd** (peer) | Communication **entre membres** etcd si **plusieurs masters** |
 
 ### Aide-mémoire par catégorie
 
@@ -40,6 +40,15 @@ Lors de la mise en place, veiller à inclure dans la configuration de sécurité
 - **Security Groups cloud** : sur GCP, Azure, AWS, vérifier que les groupes de sécurité autorisent les ports requis.
 
 > **Astuce de dépannage** : en cas de problème de communication entre composants, la **première étape** est de **vérifier et ajuster la configuration des ports**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Port 2380** : il sert à la communication **entre membres** etcd (pairs), et non entre clients (correction dans le tableau).
+- **Ports complémentaires** (documentation « Ports and Protocols ») : **10256** (endpoint de santé de kube-proxy), **10249** (métriques de kube-proxy, en local), et les ports propres au CNI (ex. **179** BGP pour Calico, **4789** VXLAN, **8472** VXLAN pour Flannel, **4240**/**8472** pour Cilium).
+- **Plage NodePort** : `30000-32767` par défaut, modifiable avec `--service-node-port-range` sur l'API Server.
+- **Terminologie** : la documentation parle de nœuds du **plan de contrôle** plutôt que de nœuds « master ».
+- **Prérequis réseau du nœud** (kubeadm) : module noyau `br_netfilter` chargé, `net.ipv4.ip_forward=1` (et `net.bridge.bridge-nf-call-iptables=1` selon le CNI), **swap** désactivé ou géré via `failSwapOn: false` et le support du swap (GA en v1.34 sur cgroup v2).
+- **Identifiant unique du nœud** : en plus du hostname et de l'adresse MAC, kubeadm vérifie l'unicité du **`product_uuid`** (`/sys/class/dmi/id/product_uuid`), souvent dupliqué sur des VM clonées.
 
 ### À retenir
 

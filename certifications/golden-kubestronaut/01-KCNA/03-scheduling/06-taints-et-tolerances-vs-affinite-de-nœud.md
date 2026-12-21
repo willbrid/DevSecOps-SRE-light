@@ -42,6 +42,13 @@ Ainsi, les nœuds sont **exclusivement dédiés** aux bons pods, **sans interfé
 | **Node Affinity** | Attire/force nos pods vers les bons nœuds | Ne bloque pas les pods d'autres équipes |
 | **Combinaison des deux** | ✅ Nœuds exclusivement dédiés, sans intrusion | — |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Le pattern est toujours celui recommandé** par la documentation officielle pour les **nœuds dédiés** : taint sur les nœuds (ex. `dedicated=groupName:NoSchedule`) + toleration **et** node affinity (ou `nodeSelector`) sur les Pods concernés.
+- **Protéger les labels de dédicace** : utiliser des labels sous le préfixe **`node-restriction.kubernetes.io/`**, que le kubelet ne peut pas modifier lui-même (plugin `NodeRestriction`).
+- **Imposer le pattern automatiquement** : des politiques d'admission (**ValidatingAdmissionPolicy**/**MutatingAdmissionPolicy**, Kyverno, Gatekeeper) peuvent ajouter ou vérifier les tolerations et l'affinité selon le namespace de l'équipe.
+- **Nœuds matériels spécifiques** (GPU, etc.) : avec **DRA** (*Dynamic Resource Allocation*, GA en v1.34), les Pods demandent des périphériques via des `ResourceClaim`, et le scheduler place le Pod sur un nœud qui les possède.
+
 ### À retenir
 
 - **Taints/tolerations** et **node affinity** sont **complémentaires** : l'un repousse, l'autre attire.

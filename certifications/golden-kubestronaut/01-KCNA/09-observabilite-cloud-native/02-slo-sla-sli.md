@@ -46,6 +46,12 @@ Un **SLA** est un **contrat formel** entre un fournisseur (vendor) et un utilisa
 
 **La logique** : le SLI **mesure**, le SLO **fixe l'objectif**, le SLA **engage contractuellement**.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Les définitions SLI / SLO / SLA sont stables (référence : *Site Reliability Engineering*, Google). Rien de déprécié.
+- Notion complémentaire très utilisée : l'**error budget** (budget d'erreur) = `100 % − SLO` (ex. SLO 99,9 % → 0,1 % d'indisponibilité tolérée, soit ~43 min sur 30 jours), qui sert à arbitrer entre nouvelles fonctionnalités et fiabilité.
+- Avec Prometheus, les SLI se calculent en **PromQL** (souvent via des *recording rules*) et les SLO se surveillent par des alertes de type **burn rate**.
+
 ### À retenir
 
 - **SLI (Service Level Indicator)** = **métrique** quantitative mesurant la qualité du service ; les bons SLI reflètent l'**expérience utilisateur** (latence, erreurs) plutôt que des métriques purement techniques (CPU, mémoire).

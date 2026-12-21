@@ -37,7 +37,7 @@ Un **Ingress controller** est responsable de l'**implémentation des règles Ing
 - surveille en continu le cluster pour détecter les nouvelles ressources Ingress ;
 - **reconfigure dynamiquement** le proxy sous-jacent (ex. NGINX).
 
-> **Point crucial** : Kubernetes **n'inclut PAS** d'Ingress controller par défaut → il faut en **déployer un**. Options : **GCE, NGINX, Contour, HAProxy, Traefik, Istio**. Ce guide utilise le **NGINX Ingress Controller** (activement supporté par le projet Kubernetes).
+> **Point crucial** : Kubernetes **n'inclut PAS** d'Ingress controller par défaut → il faut en **déployer un**. Options : **GCE, NGINX, Contour, HAProxy, Traefik, Istio**. Ce guide utilise le **NGINX Ingress Controller** (projet `ingress-nginx`, **retiré par le projet Kubernetes le 24 mars 2026** : plus aucune mise à jour ni correctif de sécurité ; l'exemple reste valable pour comprendre le principe).
 
 #### Déploiement du NGINX Ingress Controller
 
@@ -59,7 +59,7 @@ spec:
     spec:
       containers:
       - name: nginx-ingress-controller
-        image: quay.io/kubernetes-ingress-controller/nginx-ingress-controller:0.21.0
+        image: registry.k8s.io/ingress-nginx/controller:<version>   # ancien quay.io/kubernetes-ingress-controller/... supprimé
         args:
         - /nginx-ingress-controller
 ```
@@ -130,7 +130,7 @@ kind: Ingress
 metadata:
   name: ingress-wear
 spec:
-  backend:
+  defaultBackend:          # « backend » en v1beta1 (supprimé en v1.22)
     service:
       name: wear-service
       port: 
@@ -139,8 +139,8 @@ spec:
 ```bash
 kubectl create -f Ingress-wear.yaml
 kubectl get ingress
-# NAME           HOSTS   ADDRESS   PORTS   AGE
-# ingress-wear   *                 80      2s
+# NAME           CLASS   HOSTS   ADDRESS   PORTS   AGE
+# ingress-wear   nginx   *                 80      2s
 ```
 
 #### 2. Routage par chemin d'URL (URL Path Rules)
@@ -156,12 +156,14 @@ spec:
   - http:
       paths:
       - path: /wear
+        pathType: Prefix
         backend:
           service:
             name: wear-service
             port: 
               number: 80
       - path: /watch
+        pathType: Prefix
         backend:
           service:
             name: watch-service
@@ -190,6 +192,7 @@ spec:
     http:
       paths:
       - path: /
+        pathType: Prefix
         backend:
           service:
             name: wear-service
@@ -199,6 +202,7 @@ spec:
     http:
       paths:
       - path: /
+        pathType: Prefix
         backend:
           service:
             name: watch-service
@@ -223,6 +227,17 @@ Si un utilisateur navigue vers une URL non définie (ex. `myonlinestore.com/list
 En exploitant ces configurations, un **seul Ingress controller** peut servir plusieurs services, centralisant SSL, load balancing et routage dans Kubernetes → opérations simplifiées et **coûts cloud réduits**.
 
 ---
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Ingress NGINX est retiré** : le projet `ingress-nginx` maintenu par Kubernetes a été **retiré le 24 mars 2026**. Il n'y a plus de nouvelles versions ni de correctifs de sécurité ; les déploiements existants fonctionnent encore, mais le Comité de pilotage recommande de migrer. L'outil **Ingress2Gateway 1.0** (mars 2026) aide à convertir les ressources Ingress.
+- **Gateway API, le successeur recommandé** : API officielle de SIG Network (`gateway.networking.k8s.io/v1`, v1.5 en mars 2026), avec des rôles séparés : **GatewayClass** (fournisseur), **Gateway** (point d'entrée, ports, TLS) et **HTTPRoute** / **GRPCRoute** (règles de routage). Elle gère nativement le partage de trafic (canary), la réécriture d'en-têtes et les routes multi-namespaces.
+- **L'API Ingress est « gelée »** : elle reste stable et supportée (`networking.k8s.io/v1`), mais ne reçoit plus de nouvelles fonctionnalités ; la documentation oriente vers Gateway API.
+- **Champs obligatoires en `networking.k8s.io/v1`** : chaque `path` doit avoir un **`pathType`** (`Prefix`, `Exact` ou `ImplementationSpecific`) et le backend par défaut s'écrit **`spec.defaultBackend`** (le champ `spec.backend` de `v1beta1`, supprimé en v1.22, a été corrigé dans l'exemple).
+- **`ingressClassName`** : désigne le controller qui doit traiter l'Ingress (objet **IngressClass**) ; l'ancienne annotation `kubernetes.io/ingress.class` est dépréciée.
+- **TLS** : la section `spec.tls` référence un Secret de type `kubernetes.io/tls` (`kubectl create secret tls …`).
+- **Image du controller** : l'image `quay.io/kubernetes-ingress-controller/nginx-ingress-controller:0.21.0` est obsolète ; les images d'`ingress-nginx` étaient publiées sur `registry.k8s.io/ingress-nginx/controller`. Le déploiement se fait par manifeste officiel ou chart Helm (avec un ServiceAccount, des rôles RBAC et un webhook d'admission).
+- **Alternatives actives** : Traefik, HAProxy, Contour, Envoy Gateway, NGINX Gateway Fabric, Cilium, Istio (la plupart implémentent Gateway API).
 
 ### À retenir
 

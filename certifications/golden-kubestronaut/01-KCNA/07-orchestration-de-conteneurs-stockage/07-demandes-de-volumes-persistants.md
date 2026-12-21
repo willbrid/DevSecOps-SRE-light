@@ -60,8 +60,9 @@ spec:
     - ReadWriteOnce
   capacity:
     storage: 1Gi
-  awsElasticBlockStore:
-    volumeID: <volume-id>
+  csi:                          # ancien champ awsElasticBlockStore supprimé en v1.27
+    driver: ebs.csi.aws.com
+    volumeHandle: <volume-id>
     fsType: ext4
 ```
 
@@ -83,9 +84,19 @@ Les **trois reclaim policies** :
 |----------------|-------------|------|
 | **Retain** | Le PV est **conservé** même après suppression du PVC. **Nettoyage manuel** par un admin requis. | `persistentVolumeReclaimPolicy: Retain` |
 | **Delete** | Le PV est **automatiquement supprimé** quand le PVC est retiré, libérant le stockage sous-jacent. | `persistentVolumeReclaimPolicy: Delete` |
-| **Recycle** | Le PV est **nettoyé (scrubbed)** de ses données et rendu **disponible pour réutilisation** par d'autres PVC. | `persistentVolumeReclaimPolicy: Recycle` |
+| **Recycle** *(dépréciée)* | Le PV est **nettoyé (scrubbed)** de ses données (`rm -rf`) et rendu **disponible pour réutilisation** par d'autres PVC. Uniquement pour `nfs` et `hostPath` ; la documentation recommande le **provisionnement dynamique** à la place. | `persistentVolumeReclaimPolicy: Recycle` |
 
 Choisir la bonne **reclaim policy** est essentiel pour gérer le **cycle de vie du stockage** : décider si la ressource doit **persister** après la suppression du PVC ou être **supprimée automatiquement**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **`Recycle` est dépréciée** : la documentation recommande le **provisionnement dynamique** ; `Recycle` ne fonctionne qu'avec `nfs` et `hostPath`. Les PV créés dynamiquement héritent de la politique de la StorageClass (`Delete` par défaut).
+- **Exemple de PV mis à jour** : le champ `awsElasticBlockStore` a été supprimé (v1.27) au profit du pilote CSI `ebs.csi.aws.com`.
+- **StorageClass par défaut** : si le cluster a une StorageClass par défaut, un PVC sans `storageClassName` déclenche un **provisionnement dynamique** au lieu d'attendre un PV statique. Pour lier un PV statique, utiliser `storageClassName: ""` (et éventuellement `volumeName`).
+- **Mode `WaitForFirstConsumer`** : avec cette option de la StorageClass, le PVC reste `Pending` jusqu'à la création d'un Pod qui l'utilise ; c'est normal.
+- **Protection contre la suppression** : un PVC utilisé par un Pod n'est pas supprimé immédiatement (finalizer `kubernetes.io/pvc-protection`, statut `Terminating`) ; de même pour un PV lié (`kubernetes.io/pv-protection`).
+- **Extension de volume** : si la StorageClass a `allowVolumeExpansion: true`, on peut augmenter `resources.requests.storage` d'un PVC existant (pas le réduire).
+- **Format de sortie** : `kubectl delete pvc myclaim` affiche `persistentvolumeclaim "myclaim" deleted`, et `kubectl get pvc` inclut désormais les colonnes `STORAGECLASS`, `VOLUMEATTRIBUTESCLASS` et `AGE`.
 
 ### À retenir
 
@@ -94,7 +105,7 @@ Choisir la bonne **reclaim policy** est essentiel pour gérer le **cycle de vie 
 - Un PVC sans PV compatible reste en **`Pending`** ; la capacité excédentaire d'un PV lié n'est **pas récupérable** par d'autres claims.
 - Utiliser **labels et selectors** pour cibler un PV précis quand plusieurs correspondent.
 - Un PVC se définit avec `kind: PersistentVolumeClaim`, `accessModes` et `resources.requests.storage`.
-- **Reclaim policies** (comportement du PV à la suppression du PVC) : **Retain** (conservé, nettoyage manuel), **Delete** (supprimé auto), **Recycle** (nettoyé et réutilisable).
+- **Reclaim policies** (comportement du PV à la suppression du PVC) : **Retain** (conservé, nettoyage manuel), **Delete** (supprimé auto), **Recycle** (nettoyé et réutilisable, **dépréciée**).
 
 ### Liens utiles
 

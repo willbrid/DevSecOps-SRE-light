@@ -100,10 +100,19 @@ L'**application** des network policies dépend de la **solution réseau (CNI)** 
 
 | Support des Network Policies | Solutions |
 |------------------------------|-----------|
-| ✅ **Supportent** | **Kube-router, Calico, Romana, Weave Net** |
+| ✅ **Supportent** | **Calico, Cilium, Antrea, Kube-router** (Weave Net et Romana, autrefois cités, sont des projets abandonnés) |
 | ❌ **Ne supportent PAS** | **Flannel** |
 
 > **Piège dangereux** : même avec une solution ne supportant pas les network policies, on peut **quand même créer** la policy, mais elle **ne sera PAS appliquée** — et **aucun message d'erreur** ne le signalera !
+
+### Mises à jour par rapport à la documentation officielle
+
+- **CNI mis à jour** : **Weave Net** (Weaveworks fermé en 2024) et **Romana** sont des projets **abandonnés**. Les solutions courantes qui appliquent les NetworkPolicies sont **Calico**, **Cilium**, **Antrea** et **kube-router** ; Flannel ne les applique toujours pas (il peut être combiné avec Calico, solution « Canal »).
+- **Sélecteurs disponibles** dans `from`/`to` : `podSelector`, **`namespaceSelector`** (ex. label `kubernetes.io/metadata.name`) et **`ipBlock`** (plages CIDR, avec `except`). Un `podSelector` et un `namespaceSelector` dans le **même** élément forment un **ET** ; dans des éléments séparés, un **OU**.
+- **Politique « deny all » par défaut** : `podSelector: {}` avec `policyTypes: [Ingress]` (ou `Egress`) et aucune règle bloque tout le trafic correspondant dans le namespace.
+- **Egress et DNS** : en restreignant l'egress, penser à autoriser le port **53 UDP/TCP** vers CoreDNS, sinon la résolution de noms échoue.
+- **Plages de ports** : `endPort` (GA en v1.25) permet d'autoriser une plage (`port: 32000`, `endPort: 32768`).
+- **Politiques à l'échelle du cluster** : l'API **AdminNetworkPolicy** / **BaselineAdminNetworkPolicy** (projet SIG Network, hors API cœur) permet aux administrateurs de définir des règles prioritaires sur celles des namespaces.
 
 ### À retenir
 
@@ -111,4 +120,4 @@ L'**application** des network policies dépend de la **solution réseau (CNI)** 
 - Par défaut, Kubernetes = règle **« all-allow »** (communication libre entre pods).
 - Une **NetworkPolicy** (apiVersion `networking.k8s.io/v1`) cible des pods via **`podSelector`** et bloque tout ce qui ne correspond pas aux règles.
 - Structure : `podSelector` + `policyTypes` (Ingress/Egress) + règles `from`/`ports`.
-- L'application dépend du **CNI** : **Calico, Weave Net, Kube-router, Romana** oui ; **Flannel** non (sans erreur !).
+- L'application dépend du **CNI** : **Calico, Cilium, Antrea, Kube-router** oui ; **Flannel** non (sans erreur !).

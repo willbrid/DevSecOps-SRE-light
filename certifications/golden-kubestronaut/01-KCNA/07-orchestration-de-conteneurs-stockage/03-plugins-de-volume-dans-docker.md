@@ -44,6 +44,13 @@ Décomposition :
 - **`--mount src=ebs-vol,target=/var/lib/mysql`** : monte le volume `ebs-vol` (provisionné sur AWS EBS) dans le conteneur ;
 - Les données MySQL sont ainsi stockées sur **AWS EBS**, persistantes au-delà de la vie du conteneur.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Plugins abandonnés** : **Flocker** (ClusterHQ, arrêté en 2016), **Convoy** (Rancher) et **REX-Ray** (projet archivé) ne sont plus maintenus. L'exemple `rexray/ebs` illustre le principe mais ne doit plus être utilisé.
+- **Syntaxe** : avec `--mount`, le pilote se précise directement dans l'option (`--mount type=volume,src=ebs-vol,dst=/var/lib/mysql,volume-driver=<plugin>`) ; `--volume-driver` reste accepté avec `-v`.
+- **Dans Kubernetes**, l'équivalent des plugins de volume est le standard **CSI** : chaque fournisseur (AWS EBS, Azure Disk, GCE PD, Portworx, NetApp…) publie un **pilote CSI**.
+- **Docker Swarm** : les plugins de volume gérés (`docker plugin install`) restent utilisables ; Docker supporte aussi les pilotes **CSI** pour les services Swarm (depuis Docker 23).
+
 ### À retenir
 
 - Pour persister des données → **créer un volume** ; les volumes sont gérés par les **plugins de volume** (et **non** par les pilotes de stockage).

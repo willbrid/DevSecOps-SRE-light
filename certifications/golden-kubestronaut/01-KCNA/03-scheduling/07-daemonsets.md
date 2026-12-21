@@ -60,6 +60,15 @@ monitoring-daemon   1         1         1       1            1           41s
 - **Avant la version 1.12** : il utilisait le champ **`nodeName`** pour assigner directement les Pods aux nœuds, **contournant le scheduler**.
 - **Depuis la version 1.12** : il s'appuie sur le **scheduler par défaut** et les règles de **node affinity** pour gérer le placement des Pods.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Placement par le scheduler** : depuis la v1.12 (GA en v1.17), le contrôleur DaemonSet ajoute à chaque Pod une **node affinity** `matchFields` sur `metadata.name` du nœud cible, et c'est le **scheduler par défaut** qui le place.
+- **Tolérances automatiques** : les Pods des DaemonSets reçoivent automatiquement des tolerations (`not-ready`, `unreachable` en `NoExecute` sans délai, `disk-pressure`, `memory-pressure`, `pid-pressure`, `unschedulable`…) pour continuer à tourner sur des nœuds dégradés. Pour tourner sur les nœuds du plan de contrôle, il faut ajouter la toleration `node-role.kubernetes.io/control-plane`.
+- **Sous-ensemble de nœuds** : `nodeSelector` ou node affinity dans le template limitent le DaemonSet à certains nœuds.
+- **Mises à jour** : `spec.updateStrategy` vaut **`RollingUpdate`** par défaut (avec `maxUnavailable` et `maxSurge`) ; `OnDelete` est l'autre option. On peut aussi faire `kubectl rollout status/undo daemonset/<nom>`.
+- **Weave Net** : le projet a été **archivé** après la fermeture de Weaveworks (2024). Les CNI courants déployés en DaemonSet sont **Calico**, **Cilium** et **Flannel**.
+- **Création rapide** : il n'existe pas de `kubectl create daemonset`. On génère un Deployment avec `kubectl create deployment … --dry-run=client -o yaml`, puis on remplace `kind` et on supprime `replicas`, `strategy` et `status`.
+
 ### À retenir
 
 - Un DaemonSet = **un Pod par nœud**, ajusté automatiquement quand le cluster grandit ou rétrécit.

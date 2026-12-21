@@ -58,7 +58,8 @@ Indiquer **où** le déploiement sera appliqué :
 4. Paramètres additionnels (optionnels)
 
 - Le bouton **Edit as YAML** permet de voir/modifier les options de configuration avancées ;
-- Activer la fonctionnalité **Self-Heal** (la mettre à `true`) : cela permet à Argo CD d'**appliquer automatiquement** les changements du dépôt GitOps vers le cluster → assure un **continuous deployment automatisé**.
+- Choisir la **Sync Policy `Automatic`** : Argo CD **applique automatiquement** les changements du dépôt GitOps vers le cluster → **continuous deployment automatisé** ;
+- Activer en plus **Self-Heal** (`selfHeal: true`) : Argo CD **annule les modifications manuelles** faites directement dans le cluster (drift) en réappliquant l'état de Git ; **Prune** (`prune: true`) supprime les ressources retirées de Git.
 
 5. Vérifier et créer
 
@@ -91,7 +92,7 @@ Une fois le pod opérationnel :
 ```bash
 % kubectl get po
 NAME                                READY   STATUS    RESTARTS   AGE
-nginx-deployment-6b76765859-hx95j   1/1     Running   0          55s
+nginx-deployment-6b7f675859-hx95j   1/1     Running   0          55s
 ```
 
 > Argo CD **surveille le dépôt Git** et, dès qu'il détecte de **nouvelles définitions de ressources**, il les **provisionne automatiquement** dans le namespace `default` — **sans aucune commande `kubectl apply` manuelle**.
@@ -138,7 +139,7 @@ On peut vérifier ces changements dans l'**UI Argo CD** : le dashboard offre une
 ```
 [Partie 1] Dépôt Git avec manifest (deployment.yaml, 1 replica)
         │
-[Partie 2] Création de l'Application dans l'UI Argo CD (Source + Destination + Self-Heal)
+[Partie 2] Création de l'Application dans l'UI Argo CD (Source + Destination + Sync automatique/Self-Heal)
         │
 [Partie 3] Argo CD détecte → provisionne automatiquement le pod (Running)
         │
@@ -148,6 +149,14 @@ On peut vérifier ces changements dans l'**UI Argo CD** : le dashboard offre une
         ▼
    Argo CD détecte → synchronise → 3 pods (visible dans l'UI)
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Self-Heal ne déclenche pas** la synchronisation automatique. Elle s'active avec la **Sync Policy `Automatic`** (`syncPolicy.automated`). **Self-Heal** annule les **modifications manuelles** faites dans le cluster, et **Prune** supprime les ressources retirées de Git. Le texte a été corrigé.
+- Argo CD interroge le dépôt environ **toutes les 3 minutes** par défaut (paramètre `timeout.reconciliation`) ; un **webhook Git** permet une synchronisation immédiate.
+- L'Application peut aussi être déclarée en YAML (CRD `Application`, `argoproj.io/v1alpha1`, dans le namespace `argocd`), ce qui permet de la versionner elle-même dans Git (pattern *app of apps* ou **ApplicationSet**).
+- Éviter `nginx:latest` en GitOps : un tag fixe (ou un digest) rend chaque déploiement **traçable et reproductible**.
+- Le hash du ReplicaSet dans les sorties `kubectl get po` était incohérent entre les deux affichages : corrigé.
 
 ### Liens utiles
 

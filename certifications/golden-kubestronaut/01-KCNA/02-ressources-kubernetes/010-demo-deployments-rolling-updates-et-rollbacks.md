@@ -134,6 +134,18 @@ kubectl get pods   # tous les pods reviennent à la version stable (nginx:1.18)
 - Simuler un échec de rollout (image invalide → `ErrImagePull`).
 - Revenir en arrière avec `kubectl rollout undo`.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Le flag `--record` est déprécié** : il fonctionne encore mais affiche l'avertissement `Flag --record has been deprecated`. La méthode recommandée est l'annotation **`kubernetes.io/change-cause`**, affichée dans la colonne `CHANGE-CAUSE` :
+  ```bash
+  kubectl annotate deployment/myapp-deployment kubernetes.io/change-cause="image nginx:1.18" --overwrite
+  ```
+  On peut aussi la placer directement dans `metadata.annotations` du manifeste.
+- **Valeurs par défaut de la stratégie** : `type: RollingUpdate`, `maxUnavailable: 25%` **et** `maxSurge: 25%`.
+- **Image invalide** : le statut des nouveaux Pods passe de `ErrImagePull` à **`ImagePullBackOff`** (nouvelles tentatives avec délai croissant). Après `progressDeadlineSeconds` (600 s), le rollout est marqué `ProgressDeadlineExceeded`, sans rollback automatique.
+- **Rollback précis** : `kubectl rollout undo deployment/myapp-deployment --to-revision=2`. Un rollback crée une **nouvelle révision** (l'ancienne révision est renumérotée).
+- **Images** : préférer des tags précis (ou un digest `@sha256:…`) à `latest`, pour que les révisions soient reproductibles.
+
 ### À retenir
 
 - Le flag **`--record`** documente l'historique (colonne CHANGE-CAUSE) — précieux pour la traçabilité.

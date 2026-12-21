@@ -74,10 +74,10 @@ En cas de problème avec une nouvelle version :
 kubectl rollout undo deployment/myapp-deployment
 ```
 
-Résultat : `deployment "myapp-deployment" rolled back`.
+Résultat : `deployment.apps/myapp-deployment rolled back`.
 Le processus **inverse les comptes** de pods entre l'ancien et le nouveau ReplicaSet.
 
-Effectuer un rollback version une révision précise via son
+Effectuer un rollback vers une révision précise via son numéro :
 
 ```bash
 kubectl rollout undo deployment/myapp-deployment --to-revision=<revision number>
@@ -94,6 +94,16 @@ kubectl rollout undo deployment/myapp-deployment --to-revision=<revision number>
 | `kubectl rollout status deployment/myapp-deployment` | Suivre l'état du rollout |
 | `kubectl rollout history deployment/myapp-deployment` | Voir l'historique des révisions |
 | `kubectl rollout undo deployment/myapp-deployment` | Revenir à la révision précédente |
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Paramètres du Rolling Update** : `maxSurge` (défaut **25 %**, arrondi au supérieur) et `maxUnavailable` (défaut **25 %**, arrondi à l'inférieur). Pour zéro interruption : `maxUnavailable: 0`.
+- **`revisionHistoryLimit`** (défaut **10**) : nombre d'anciens ReplicaSets conservés pour les rollbacks. À **0**, plus aucun rollback n'est possible.
+- **`progressDeadlineSeconds`** (défaut **600 s**) : au-delà, le rollout passe en `Progressing=False` (`ProgressDeadlineExceeded`) et `kubectl rollout status` échoue, mais **sans rollback automatique**.
+- **Seuls les changements du `template` créent une révision** : modifier `replicas` (scaling) ne déclenche pas de rollout.
+- **Format de sortie** : `deployment.apps/myapp-deployment rolled back` (l'ancien format `deployment "…" rolled back` a été remplacé).
+- **Autres commandes utiles** : `kubectl rollout history deployment/<nom> --revision=N` (détail d'une révision), `kubectl rollout restart deployment/<nom>` (redémarrage progressif), `kubectl rollout pause/resume`.
+- **Piège après un `rollout undo`** : le fichier YAML n'est pas modifié ; un `kubectl apply -f` ultérieur réappliquera la version du fichier.
 
 ### À retenir
 

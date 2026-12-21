@@ -30,3 +30,10 @@ Trois solutions principales existent :
 ### Kubernetes
 
 Kubernetes permet de gérer et déployer des **centaines, voire des milliers de conteneurs** dans un environnement en cluster.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Apache Mesos** : le projet a été déplacé dans l'**Apache Attic** (projets retirés) et n'est plus développé activement ; Marathon/DC/OS sont également arrêtés. Il ne faut plus le considérer comme une alternative actuelle à Kubernetes, même s'il apparaît encore dans les comparaisons historiques.
+- **Docker Swarm** : toujours disponible (mode Swarm intégré à Docker Engine, maintenu par Mirantis), mais son écosystème est bien plus restreint que celui de Kubernetes. **HashiCorp Nomad** est une autre alternative encore active.
+- **Kubernetes aujourd'hui** : projet **gradué de la CNCF** (le premier, en 2018). Il est proposé en service managé par tous les grands clouds (GKE, AKS, EKS…) et maintient **3 versions mineures** en parallèle (1.36, 1.37 et 1.38 en décembre 2026).
+- **Limites de scalabilité** (documentation « Considerations for large clusters ») : un cluster Kubernetes est testé jusqu'à **5 000 nœuds**, **150 000 Pods** au total, **110 Pods par nœud** et **300 000 conteneurs**.

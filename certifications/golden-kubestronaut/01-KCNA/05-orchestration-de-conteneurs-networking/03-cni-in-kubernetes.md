@@ -45,39 +45,41 @@ Imaginons la construction d'un appartement dans un immeuble :<br>
 --- Le **plugin CNI** = l'**électricien** : une fois l'appartement construit, on **l'appelle** pour tirer les câbles et brancher le courant (assigner l'IP, créer la veth, poser les routes).<br>
 --- L'**ordre** compte : on construit d'abord, on branche ensuite.
 
-### Configuration du kubelet pour le CNI
+### Configuration du CNI (kubelet avant 1.24, container runtime aujourd'hui)
 
-Le **kubelet** de chaque nœud est le composant clé pour configurer le plugin CNI. Dans le fichier de service du kubelet, le network plugin est réglé sur **CNI**, avec des options indiquant les **répertoires** des plugins et des fichiers de configuration.
+Avant Kubernetes **1.24**, c'était le **kubelet** qui configurait le plugin CNI (options `--network-plugin=cni`, `--cni-bin-dir`, `--cni-conf-dir`). Ces options ont été **supprimées avec le dockershim en v1.24** : aujourd'hui, c'est le **container runtime** (containerd, CRI-O) qui lit la configuration CNI et invoque le plugin lorsque le kubelet lui demande de créer le sandbox du Pod (appel CRI `RunPodSandbox`).
 
-Exemple d'extrait du fichier de service kubelet :
+Le kubelet se contente désormais de parler au runtime via le CRI :
 
 ```plaintext
 ExecStart=/usr/local/bin/kubelet \
     --config=/var/lib/kubelet/kubelet-config.yaml \
-    --container-runtime=remote \
     --container-runtime-endpoint=unix:///var/run/containerd/containerd.sock \
-    --image-pull-progress-deadline=2m \
     --kubeconfig=/var/lib/kubelet/kubeconfig \
-    --network-plugin=cni \
-    --cni-bin-dir=/opt/cni/bin \
-    --cni-conf-dir=/etc/cni/net.d \
-    --register-node=true \
     --v=2
 ```
 
-En inspectant le processus kubelet en cours (`ps -aux | grep kubelet`), on voit le network plugin réglé sur CNI, avec notamment :
-- **`--cni-bin-dir=/opt/cni/bin`** : répertoire des **binaires** (exécutables) des plugins supportés (ex. **bridge, DHCP, flannel**) ;
-- **`--cni-conf-dir=/etc/cni/net.d`** : répertoire des **fichiers de configuration**, lus par le kubelet pour déterminer quel plugin utiliser.
+Les répertoires CNI sont définis dans la configuration du runtime. Exemple pour **containerd 2.x** (`/etc/containerd/config.toml`) :
+
+```toml
+[plugins."io.containerd.cri.v1.runtime".cni]
+  bin_dirs = ["/opt/cni/bin"]
+  conf_dir = "/etc/cni/net.d"
+```
+
+Les valeurs par défaut restent :
+- **`/opt/cni/bin`** : répertoire des **binaires** (exécutables) des plugins supportés (ex. **bridge, host-local, loopback, flannel**) ;
+- **`/etc/cni/net.d`** : répertoire des **fichiers de configuration**, lus par le runtime pour déterminer quel plugin utiliser.
 
 Commandes utiles :
 
 ```bash
-ps -aux | grep kubelet     # voir le processus kubelet et ses options CNI
-ls /opt/cni/bin            # lister les exécutables des plugins CNI
-ls /etc/cni/net.d          # lister les fichiers de configuration CNI
+ls /opt/cni/bin                               # lister les exécutables des plugins CNI
+ls /etc/cni/net.d                             # lister les fichiers de configuration CNI
+grep -A3 "cni" /etc/containerd/config.toml    # voir les répertoires CNI de containerd
 ```
 
-> **Point important** : si **plusieurs fichiers** de configuration existent dans le répertoire, le kubelet sélectionne le **premier par ordre alphabétique**. Un fichier courant est **`10-bridge.conf`**.
+> **Point important** : si **plusieurs fichiers** de configuration existent dans le répertoire, le runtime sélectionne le **premier par ordre alphabétique**. Un fichier courant est **`10-bridge.conf`** (ou `10-calico.conflist`, `05-cilium.conflist`…).
 
 ### Exemple de configuration bridge
 
@@ -120,11 +122,19 @@ cat /etc/cni/net.d/10-bridge.conf
 
 > **Alternative** : on peut basculer le type IPAM sur **`"dhcp"`** pour utiliser un serveur DHCP externe pour l'allocation des IP (au lieu de `host-local`).
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Options du kubelet supprimées** : `--network-plugin`, `--cni-bin-dir` et `--cni-conf-dir` ont été retirées en **v1.24** avec le dockershim ; `--container-runtime=remote` (supprimée en v1.27) et `--image-pull-progress-deadline` ont aussi disparu. La configuration CNI relève désormais du **container runtime** (la section a été réécrite).
+- **Version de la spécification** : les configurations actuelles utilisent **`cniVersion: "1.0.0"`** (ou `1.1.0`) et le format **`.conflist`** (liste de plugins chaînés, ex. `bridge` + `portmap` + `bandwidth`). La version `0.2.0` de l'exemple est ancienne mais encore acceptée par la plupart des plugins.
+- **Installation des plugins** : la plupart des CNI (Calico, Cilium, Flannel) sont déployés comme **DaemonSet**, qui copient eux-mêmes leurs binaires dans `/opt/cni/bin` et leur fichier dans `/etc/cni/net.d`.
+- **Nœud `NotReady`** : tant qu'aucune configuration CNI n'est présente, le runtime signale `NetworkReady=false` et le nœud reste `NotReady` (`container runtime network not ready: cni plugin not initialized`).
+- **Plugin `dhcp`** : il nécessite un démon `dhcp` en cours d'exécution sur le nœud ; il est rarement utilisé dans Kubernetes.
+
 ### À retenir
 
 - Le **CNI** définit les responsabilités du runtime ; Kubernetes crée les namespaces et **invoque le plugin** CNI selon la config (JSON).
-- Le **kubelet** est le composant qui configure le CNI, via **`--network-plugin=cni`**, **`--cni-bin-dir=/opt/cni/bin`** (binaires) et **`--cni-conf-dir=/etc/cni/net.d`** (configs).
-- Si plusieurs configs existent, le kubelet prend la **première par ordre alphabétique** (ex. `10-bridge.conf`).
+- Depuis la v1.24, c'est le **container runtime** (containerd, CRI-O) qui invoque le plugin CNI, avec les répertoires **`/opt/cni/bin`** (binaires) et **`/etc/cni/net.d`** (configs). Les anciennes options du kubelet (`--network-plugin`, `--cni-bin-dir`, `--cni-conf-dir`) ont été supprimées.
+- Si plusieurs configs existent, le runtime prend la **première par ordre alphabétique** (ex. `10-bridge.conf`).
 - Un fichier CNI définit : le **type** de plugin (`bridge`), le nom du bridge (`cni0`), `isGateway`, `ipMasq` (NAT), et la section **`ipam`** (`host-local` ou `dhcp`, `subnet`, `routes`).
 - Prudence avec l'**IPAM** : erreurs = conflits ou pods inaccessibles.
 

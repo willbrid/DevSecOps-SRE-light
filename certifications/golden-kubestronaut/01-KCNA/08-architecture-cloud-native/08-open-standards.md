@@ -30,7 +30,7 @@ L'OCI a introduit **trois standards** :
 | Standard | Rôle | Exemples d'outils |
 |----------|------|-------------------|
 | **1. Image Specification** | Définit comment un **filesystem bundle** doit être packagé en image | BuildKit, Podman, Buildah, Docker |
-| **2. Container Runtime Specification** | Définit comment **télécharger, décompresser et exécuter** le **filesystem bundle** | ContainerD, CRI, Kata Containers, gVisor, Firecracker |
+| **2. Container Runtime Specification** | Définit comment **exécuter** un **filesystem bundle** décompressé (configuration, cycle de vie du conteneur) | runc, crun, youki, Kata Containers, gVisor (runsc) — utilisés par containerd et CRI-O |
 | **3. Distribution Specification** | Définit les **protocoles standardisés** pour distribuer les images | Docker Hub, Amazon ECR, Microsoft Azure |
 
 ### Kubernetes et les Open Standards
@@ -44,19 +44,27 @@ Kubernetes est un **fervent partisan** des standards ouverts et de la **modulari
 | **CRI** (Container Runtime Interface) | Runtime | Couche runtime enfichable ; choisir le runtime optimal (des nœuds différents peuvent même utiliser des runtimes distincts) |
 | **CNI** (Container Network Interface) | Réseau | Interface standard pour les plugins réseau ; permet network policies, service discovery, load balancing, connexions à des solutions tierces |
 | **CSI** (Container Storage Interface) | Stockage | Permet de travailler avec divers stockages (cloud, NAS, SAN) ; plugins tiers pour le provisioning dynamique |
-| **SMI** (Service Mesh Interface) | Service Mesh | Standardise l'interaction entre composants de service mesh ; APIs vendor-agnostic pour trafic, sécurité, observabilité |
+| **SMI** (Service Mesh Interface) — *archivé en 2023* | Service Mesh | Standardisait l'interaction entre composants de service mesh ; le projet a été **archivé par la CNCF** et remplacé par la **Gateway API** (initiative **GAMMA**) |
 
 **Détails importants** :
 - **CRI** : au départ Kubernetes s'appuyait sur **Docker**, mais beaucoup de clusters utilisent désormais **ContainerD** par défaut (compatible CRI, contrairement à Docker) ;
 - **CNI** : active network policies, service discovery, load balancing ;
 - **CSI** : sépare les fonctions cœur de Kubernetes des implémentations de stockage → intégration transparente de plugins tiers ;
-- **SMI** : assure une communication fluide entre **control planes** et **data planes** des service meshes.
+- **SMI** : visait une API commune pour les service meshes ; **archivé en 2023**, ses objectifs sont repris par la **Gateway API** (GAMMA), supportée par Istio, Linkerd et Cilium.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **SMI est archivé** : le projet Service Mesh Interface a été **archivé par la CNCF en 2023** ; ses objectifs sont repris par la **Gateway API** de Kubernetes, via l'initiative **GAMMA** (trafic est-ouest dans un mesh). Le tableau a été mis à jour.
+- **Runtime Specification** : elle décrit l'exécution d'un bundle déjà décompressé ; les implémentations sont des runtimes **bas niveau** (runc, crun, youki, Kata Containers, gVisor). containerd et CRI-O sont des runtimes **haut niveau** qui implémentent le **CRI** et utilisent ces runtimes OCI ; le CRI n'est pas une implémentation OCI (correction dans le tableau).
+- **OCI Image et Distribution v1.1** (2024) : ajout du champ `subject` et de l'API *referrers*, qui permettent d'attacher des **signatures**, des **SBOM** et des attestations aux images dans les registres.
+- **Autres standards ouverts du cloud native** : **OpenTelemetry** (observabilité), **CloudEvents** (événements), **Gateway API** (trafic), **SPIFFE/SPIRE** (identité des workloads), **OpenMetrics** (format de métriques, intégré à Prometheus).
+- **CRI et Docker** : Docker n'est plus utilisé comme runtime direct depuis la v1.24 ; containerd et CRI-O sont les runtimes CRI de référence.
 
 ### À retenir
 
 - Les **Open Standards** = spécifications publiques développées par **consensus**, apportant **interopérabilité, portabilité et neutralité fournisseur** (évitent le **vendor lock-in**).
 - L'**OCI (Open Container Initiative)** définit **3 standards** : **Image Spec** (packaging des images), **Runtime Spec** (exécution), **Distribution Spec** (distribution).
-- Kubernetes est **modulaire** et enfichable via **4 interfaces** : **CRI** (runtime), **CNI** (réseau), **CSI** (stockage), **SMI** (service mesh).
+- Kubernetes est **modulaire** et enfichable via **3 interfaces** toujours actives : **CRI** (runtime), **CNI** (réseau), **CSI** (stockage) ; **SMI** (service mesh) a été **archivé** au profit de la **Gateway API**.
 - Ce découplage permet d'**assembler les meilleurs composants** de différents fournisseurs et de **migrer** sans réécriture majeure.
 
 ### Liens utiles

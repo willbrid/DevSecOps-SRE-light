@@ -121,6 +121,16 @@ Quand **plusieurs modes** sont activés, Kubernetes évalue chaque requête **s�
 
 → Un refus par un module **n'est pas définitif** : les modules suivants peuvent encore accorder l'accès.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Décisions possibles d'un module** : *allow*, *deny* ou *no opinion*. Le passage au module suivant se fait sur un **no opinion** ; un **deny explicite** (possible avec un webhook ou la configuration structurée) arrête l'évaluation. RBAC ne refuse jamais explicitement : il ne fait qu'autoriser.
+- **`--authorization-config`** (configuration d'autorisation structurée, GA en v1.32) : fichier qui permet de chaîner plusieurs webhooks avec des conditions **CEL**, des délais et des comportements en cas d'échec. Il est **mutuellement exclusif** avec `--authorization-mode`.
+- **ABAC** : toujours disponible, mais rarement utilisé ; la documentation recommande RBAC.
+- **Valeur par défaut** : sans option, kube-apiserver utilise `AlwaysAllow`. kubeadm configure `Node,RBAC`. `AlwaysAllow`/`AlwaysDeny` ne servent qu'aux tests.
+- **Node authorizer** : il est complété par le plugin d'admission **`NodeRestriction`**, qui empêche un kubelet de modifier d'autres nœuds ou des Pods qui ne lui sont pas liés.
+- **Contrôle d'admission et OPA** : Open Policy Agent est surtout utilisé comme **webhook d'admission** (Gatekeeper) ; les **ValidatingAdmissionPolicy** (CEL, GA en v1.30) permettent désormais des politiques intégrées sans webhook.
+- **Vérifier une autorisation** : `kubectl auth can-i <verbe> <ressource> --as <user>` (et `--list` pour lister toutes les permissions).
+
 ### À retenir
 
 - **Authentification** = qui accède ; **Autorisation** = quelles actions autorisées.

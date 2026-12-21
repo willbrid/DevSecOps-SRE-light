@@ -68,6 +68,13 @@ Prometheus repose principalement sur un **modèle pull-based** : il **scrape** l
 
 Prometheus est conçu pour la collecte, le stockage et le requêtage efficaces de métriques time-series. Son **architecture modulaire** (exporters, service discovery, Alertmanager) répond aux besoins d'environnements **statiques et dynamiques**. Le **modèle pull** + les alternatives **push via Pushgateway** en font une solution complète.
 
+### Mises à jour par rapport à la documentation officielle
+
+- Le modèle **pull** reste le modèle principal, mais Prometheus accepte aussi des données **poussées** : le récepteur **remote write** (`--web.enable-remote-write-receiver`) et, depuis Prometheus 3.0, le récepteur **OTLP** (`--web.enable-otlp-receiver`).
+- Le **mode Agent** (`--agent`) permet de faire tourner Prometheus comme simple collecteur : il scrape et transmet en remote write, sans stocker localement ni répondre aux requêtes.
+- La **Pushgateway** reste réservée aux **jobs batch éphémères** ; la documentation officielle déconseille de l'utiliser pour contourner le modèle pull.
+- Bibliothèques clientes **officielles** : Go, Java/Scala, Python, Ruby et Rust ; les autres langages (.NET, Node.js, PHP…) passent par des bibliothèques tierces ou par **OpenTelemetry**.
+
 ### À retenir
 
 - **3 composants cœur** : **Data Retrieval Worker** (scrape via HTTP `/metrics`), **Time Series Database** (stockage optimisé), **HTTP Server** (requêtes PromQL / UI / Grafana).

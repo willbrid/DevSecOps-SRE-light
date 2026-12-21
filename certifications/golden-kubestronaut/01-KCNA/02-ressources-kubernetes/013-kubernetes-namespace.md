@@ -119,6 +119,17 @@ kubectl create -f compute-quota.yaml
 
 Cela garantit que le namespace `dev` ne dépasse pas les limites définies.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Un 4e namespace est créé au démarrage : `kube-node-lease`**. Il contient les objets **Lease** de chaque nœud (heartbeats), qui permettent au plan de contrôle de détecter rapidement les pannes de nœuds.
+- **`kube-public`** : lisible par tous les clients, **y compris non authentifiés** ; il contient surtout la ConfigMap `cluster-info` utilisée lors de l'amorçage (kubeadm).
+- **Commandes plus courtes** : `kubectl get pods -A` (équivaut à `--all-namespaces`), `-n dev` (équivaut à `--namespace=dev`), et `kubectl config set-context --current --namespace=dev` pour changer le namespace du contexte courant.
+- **Isolation réseau** : les namespaces n'isolent **pas le trafic réseau** par défaut. Il faut des **NetworkPolicies** pour cela.
+- **Ressources hors namespace** : certains objets sont globaux au cluster (Nodes, PersistentVolumes, StorageClasses, ClusterRoles, Namespaces…) ; `kubectl api-resources --namespaced=false` les liste.
+- **ResourceQuota et LimitRange** : quand un quota sur `requests.cpu`/`limits.memory` existe, chaque Pod doit déclarer ces valeurs, sauf si un **LimitRange** fournit des valeurs par défaut.
+- **Pod Security** : chaque namespace peut imposer un niveau de sécurité via les labels `pod-security.kubernetes.io/enforce` (`privileged`, `baseline`, `restricted`), en remplacement des PodSecurityPolicies supprimées en v1.25.
+- **Label automatique** : chaque namespace porte le label immuable `kubernetes.io/metadata.name=<nom>`, pratique dans les NetworkPolicies.
+
 ### À retenir
 
 - Les namespaces **isolent** ressources, politiques et quotas au sein d'un même cluster (idéal pour séparer dev/prod).

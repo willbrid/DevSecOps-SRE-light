@@ -142,6 +142,17 @@ S'il existe un service headless dans le même espace de noms que le pod, avec le
 
 ---
 
+### Mises à jour par rapport à la documentation officielle
+
+- **CoreDNS** est le serveur DNS du cluster par défaut (kubeadm) ; il a remplacé **kube-dns**. Il tourne comme Deployment dans `kube-system`, exposé par un Service nommé `kube-dns` (IP généralement `10.96.0.10`), et se configure via la ConfigMap `coredns` (*Corefile*).
+- **`/etc/resolv.conf` des Pods** : il contient `nameserver <IP du DNS>`, les domaines de recherche `<ns>.svc.cluster.local svc.cluster.local cluster.local` et l'option **`ndots:5`** (un nom avec moins de 5 points est d'abord essayé avec les domaines de recherche).
+- **`dnsPolicy`** : `ClusterFirst` (par défaut), `Default` (DNS du nœud), `ClusterFirstWithHostNet` (Pods en `hostNetwork`) et `None` (avec `dnsConfig` personnalisé).
+- **Enregistrements des Pods** : les noms `a-b-c-d.<ns>.pod.cluster.local` dépendent de l'option `pods insecure`/`verified` du plugin `kubernetes` de CoreDNS ; ils sont surtout utiles pour les certificats.
+- **`setHostnameAsFQDN: true`** : fait du FQDN le hostname du Pod (`hostname -f` et `hostname` identiques).
+- **ExternalName** : un Service de type `ExternalName` crée un enregistrement **CNAME** vers un nom externe.
+- **Domaine du cluster** : `cluster.local` est la valeur **par défaut**, configurable (`clusterDomain` du kubelet et Corefile).
+- **Cache DNS local** : **NodeLocal DNSCache** (DaemonSet) réduit la latence et la charge sur CoreDNS.
+
 ### À retenir
 
 - Le **DNS du cluster** permet de joindre les services **par nom** plutôt que par IP (plus stable) ; c'est le **kubelet** qui configure le DNS et le `/etc/resolv.conf` de chaque pod.

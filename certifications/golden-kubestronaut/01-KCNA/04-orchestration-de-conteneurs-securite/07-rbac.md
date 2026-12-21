@@ -22,7 +22,7 @@ rules:
   resources: ["pods"]
   verbs: ["list", "get", "create", "update", "delete"]
 - apiGroups: [""]
-  resources: ["ConfigMap"]
+  resources: ["configmaps"]
   verbs: ["create"]
 ```
 
@@ -115,6 +115,16 @@ rules:
   verbs: ["get", "create", "update"]
   resourceNames: ["blue", "orange"]
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Nom des ressources** : dans `resources`, on utilise le **nom pluriel en minuscules** de l'API (`pods`, `configmaps`, `deployments`), visible dans `kubectl api-resources`. `ConfigMap` est incorrect (l'exemple a été corrigé).
+- **Création impérative** : `kubectl create role developer --verb=list,get,create --resource=pods -n dev` et `kubectl create rolebinding devuser-developer-binding --role=developer --user=dev-user -n dev`.
+- **Sous-ressources** : on y accède avec la notation `ressource/sous-ressource` (ex. `pods/log`, `pods/exec`, `deployments/scale`).
+- **`roleRef` est immuable** : pour changer le rôle référencé, il faut supprimer et recréer le binding.
+- **Sujets possibles** : `User`, `Group` et `ServiceAccount` (ce dernier avec `namespace`, sans `apiGroup`).
+- **Lister ses permissions** : `kubectl auth can-i --list` (avec `--as` et `-n`).
+- **`resourceNames`** ne peut pas restreindre les verbes `create` (le nom n'est pas encore connu au moment de l'autorisation) ni `list`/`watch` sans sélecteur de champ.
 
 ### À retenir
 

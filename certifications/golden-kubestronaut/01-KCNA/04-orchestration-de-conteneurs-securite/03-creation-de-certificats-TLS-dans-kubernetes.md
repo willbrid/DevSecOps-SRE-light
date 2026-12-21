@@ -31,7 +31,7 @@ openssl req -new -key admin.key -subj "/CN=kube-admin" -out admin.csr
 openssl x509 -req -in admin.csr -CA ca.crt -CAkey ca.key -out admin.crt
 ```
 
-> **Point important** : pour attribuer des **privilèges de groupe**, on précise l'**Organizational Unit (O)**. Ex. pour les droits admin :
+> **Point important** : pour attribuer des **privilèges de groupe**, on précise l'**Organization (O)**. Ex. pour les droits admin :
 
 ```bash
 openssl req -new -key admin.key -subj "/CN=kube-admin/O=system:masters" -out admin.csr
@@ -124,6 +124,15 @@ openssl x509 -req -in apiserver.csr -CA ca.crt -CAkey ca.key -out apiserver.crt 
 - Le **kubelet** (composant au niveau du nœud) a besoin de sa propre paire clé/certificat.
 - Pour communiquer avec l'API server, les certificats suivent une **convention de nommage** : **`system:node:<nodeName>`**.
 - Cette identité permet à l'API server d'attribuer les **permissions spécifiques au nœud**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **O = Organization** (et non *Organizational Unit*, qui correspond à `OU`). Kubernetes utilise le champ **O** comme **groupe** de l'utilisateur.
+- **`system:masters` et kubeadm** : depuis la v1.29, kubeadm génère `admin.conf` avec le groupe **`kubeadm:cluster-admins`** (lié au ClusterRole `cluster-admin` par RBAC, donc révocable), et un fichier séparé **`super-admin.conf`** (groupe `system:masters`) réservé aux urgences. Le groupe `system:masters` contourne toujours RBAC et ne peut pas être révoqué.
+- **API Certificates (CSR)** : plutôt que de signer manuellement avec la clé de la CA, on peut soumettre un objet **`CertificateSigningRequest`** (`certificates.k8s.io/v1`), l'approuver avec `kubectl certificate approve`, puis récupérer le certificat signé.
+- **Gestion par kubeadm** : `kubeadm certs check-expiration` et `kubeadm certs renew all` ; les certificats générés par kubeadm sont valables **1 an** (la CA **10 ans**). Le kubelet renouvelle automatiquement son certificat client (rotation activée par défaut).
+- **Taille et algorithme des clés** : 2048 bits RSA reste le minimum ; kubeadm permet aussi `ECDSA-P256` (`encryptionAlgorithm` dans `ClusterConfiguration`).
+- **SAN par défaut** : l'IP du Service `kubernetes` (première IP de `--service-cluster-ip-range`, ex. `10.96.0.1`) doit figurer dans le certificat de l'API Server.
 
 ### À retenir
 

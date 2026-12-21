@@ -55,8 +55,8 @@ spec:
     metadata:
       labels:
         app: reviews
-      annotations:
-        # Annotation qui déclenche l'injection auto du sidecar Envoy (data plane)
+        # Label qui déclenche l'injection auto du sidecar Envoy (data plane)
+        # (l'ancienne annotation du même nom est dépréciée par Istio)
         sidecar.istio.io/inject: "true"
     spec:
       containers:
@@ -70,9 +70,17 @@ spec:
 ```
 
 **Décomposition** :
-- L'**annotation** `sidecar.istio.io/inject: "true"` indique au **control plane** d'injecter automatiquement le **proxy sidecar (Envoy)** dans le Pod ;
+- Le **label** `sidecar.istio.io/inject: "true"` (au niveau du Pod, ou `istio-injection=enabled` au niveau du namespace) indique au **control plane** d'injecter automatiquement le **proxy sidecar (Envoy)** dans le Pod ;
 - Le container `reviews` reste dédié à la **business logic** ;
 - Le proxy injecté gère mTLS, service discovery, load balancing, etc. **sans modifier le code** de l'application.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Label plutôt qu'annotation** : Istio recommande le **label** `sidecar.istio.io/inject: "true"` sur le Pod (ou `istio-injection=enabled` sur le namespace) ; l'**annotation** du même nom est dépréciée (l'exemple a été corrigé).
+- **Mode ambient d'Istio** (GA depuis Istio 1.24, novembre 2024) : un service mesh **sans sidecar**. Un proxy **ztunnel** par nœud (DaemonSet) assure le mTLS et le niveau 4 ; des **waypoint proxies** (Envoy) optionnels gèrent le niveau 7. Activation : `kubectl label namespace <ns> istio.io/dataplane-mode=ambient`.
+- **Gateway API et GAMMA** : la Gateway API de Kubernetes sert aussi à configurer le trafic **est-ouest** dans un mesh (initiative **GAMMA**), avec des `HTTPRoute` attachées à un Service. Istio, Linkerd et Cilium la supportent.
+- **Autres service meshes** : **Linkerd** (CNCF gradué, proxy en Rust), **Cilium Service Mesh** (eBPF), **Kuma**/Kong Mesh. Istio est un projet **gradué de la CNCF** depuis juillet 2023.
+- **Sidecars natifs** : Istio peut injecter le proxy comme **sidecar natif** de Kubernetes (`initContainers` + `restartPolicy: Always`, GA en v1.33), ce qui règle les problèmes d'ordre de démarrage et d'arrêt.
 
 ### À retenir (synthèse)
 

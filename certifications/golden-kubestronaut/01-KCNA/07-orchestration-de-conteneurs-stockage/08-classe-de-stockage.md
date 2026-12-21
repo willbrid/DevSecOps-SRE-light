@@ -14,10 +14,9 @@ Le provisionnement statique exige une **configuration manuelle** :
 
 Créer d'abord le disque sous-jacent (ex. sur GCP) :
 ```bash
-gcloud beta compute disks create \
-  --size 1GB \
-  --region us-east1 \
-  pd-disk
+gcloud compute disks create pd-disk \
+  --size 10GB \
+  --zone us-east1-b
 ```
 
 Les 3 fichiers (PV, PVC, Pod) en provisioning statique :
@@ -32,8 +31,9 @@ spec:
     - ReadWriteOnce
   capacity:
     storage: 500Mi
-  gcePersistentDisk:
-    pdName: pd-disk
+  csi:                          # ancien champ gcePersistentDisk supprimé en v1.28
+    driver: pd.csi.storage.gke.io
+    volumeHandle: projects/<projet>/zones/us-east1-b/disks/pd-disk
     fsType: ext4
 ```
 
@@ -79,7 +79,7 @@ spec:
 Le provisionnement dynamique **automatise** la création du stockage. Au lieu de créer les PV manuellement, on utilise une **classe de stockage** qui définit un **provisionneur** (ex. le provisionneur de disque persistant de Google Cloud) pour **créer et attacher automatiquement** un disque à la demande.
 
 **Workflow du provisionnement dynamique** :
-1. Créer un objet **StorageClass** (API `storage.k8s.io/v1`) en spécifiant le champ **`provisioner`** (ex. `kubernetes.io/gce-pd`) et d'éventuels paramètres ;
+1. Créer un objet **StorageClass** (API `storage.k8s.io/v1`) en spécifiant le champ **`provisioner`** (ex. `pd.csi.storage.gke.io`, le pilote CSI de Google qui remplace l'ancien `kubernetes.io/gce-pd`) et d'éventuels paramètres ;
 2. Dans le PVC, **référencer la classe de stockage** via le champ **`storageClassName`** ;
 3. À la création du PVC, le provisionneur de la classe de stockage **crée dynamiquement un disque**, **génère automatiquement le PV correspondant**, et **lie** le PVC à ce PV.
 
@@ -89,7 +89,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: google-storage
-provisioner: kubernetes.io/gce-pd
+provisioner: pd.csi.storage.gke.io   # remplace l'ancien kubernetes.io/gce-pd
 ```
 
 ```yaml
@@ -118,7 +118,7 @@ spec:
     - image: alpine
       name: alpine
       command: ["/bin/sh", "-c"]
-      args: ["shuf -i 0-100 -n 1 >> /opt/data-volume/output.txt"]
+      args: ["shuf -i 0-100 -n 1 >> /opt/output.txt"]
       volumeMounts:
         - mountPath: /opt
           name: data-volume
@@ -154,7 +154,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: silver
-provisioner: kubernetes.io/gce-pd
+provisioner: pd.csi.storage.gke.io   # remplace l'ancien kubernetes.io/gce-pd
 parameters:
   type: pd-standard
   replication-type: none
@@ -165,7 +165,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: gold
-provisioner: kubernetes.io/gce-pd
+provisioner: pd.csi.storage.gke.io   # remplace l'ancien kubernetes.io/gce-pd
 parameters:
   type: pd-ssd
   replication-type: none
@@ -176,7 +176,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: platinum
-provisioner: kubernetes.io/gce-pd
+provisioner: pd.csi.storage.gke.io   # remplace l'ancien kubernetes.io/gce-pd
 parameters:
   type: pd-ssd
   replication-type: regional-pd
@@ -184,10 +184,19 @@ parameters:
 
 Il suffit ensuite de **spécifier le nom de la classe de stockage** voulue dans le PVC, et Kubernetes provisionne dynamiquement le volume avec les caractéristiques définies.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Provisionneurs intégrés supprimés** : `kubernetes.io/gce-pd`, `kubernetes.io/aws-ebs`, `kubernetes.io/azure-disk`… ne sont plus implémentés dans Kubernetes (suppression des plugins *in-tree* entre v1.26 et v1.28). On utilise les **pilotes CSI** : `pd.csi.storage.gke.io` (GCE PD), `ebs.csi.aws.com` (AWS), `disk.csi.azure.com` (Azure). Les exemples ont été mis à jour, et les paramètres `type` et `replication-type` restent valables avec le pilote GCE PD.
+- **Disque GCP** : un disque `pd-standard` fait au minimum **10 Go**, et un disque zonal se crée avec `--zone` (`--region` sert aux disques régionaux avec `--replica-zones`).
+- **StorageClass par défaut** : annotation `storageclass.kubernetes.io/is-default-class: "true"` ; un PVC sans `storageClassName` l'utilise automatiquement.
+- **Champs importants** : `reclaimPolicy` (`Delete` par défaut, ou `Retain`), **`volumeBindingMode`** (`Immediate` ou `WaitForFirstConsumer`, recommandé pour respecter la zone du Pod), `allowVolumeExpansion`, `allowedTopologies`.
+- **VolumeAttributesClass** (GA en v1.34) : permet de modifier les caractéristiques d'un volume existant (IOPS, débit) sans le recréer, via `volumeAttributesClassName` dans le PVC.
+- **Correction** : dans l'exemple de Pod dynamique, le fichier est écrit dans `/opt/output.txt`, car le volume est monté sur `/opt`.
+
 ### À retenir
 
 - **provisionnement statique** : disque **et** PV créés **manuellement** avant usage → lourd et répétitif.
 - **provisionnement dynamique** : une **classe de stockage** (avec un **provisionneur**) crée **automatiquement** le disque **et** le PV quand un PVC est soumis → pas de PV pré-créés.
 - Le PVC référence la classe de stockage via **`storageClassName`**.
-- Une objet **StorageClass** utilise `apiVersion: storage.k8s.io/v1`, un champ **`provisioner`** (ex. `kubernetes.io/gce-pd`) et des **`parameters`** (type de disque, réplication).
+- Une objet **StorageClass** utilise `apiVersion: storage.k8s.io/v1`, un champ **`provisioner`** (ex. `pd.csi.storage.gke.io`) et des **`parameters`** (type de disque, réplication).
 - **Plusieurs classes de stockage** = plusieurs **niveaux de service** (ex. `Silver/standard`, `Gold/SSD`, `Platinum/SSD régional`).
