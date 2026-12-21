@@ -16,7 +16,7 @@ Le scheduler **élimine les nœuds** qui ne satisfont pas les besoins en ressour
 
 #### 2. Phase de classement (Ranking)
 
-Parmi les nœuds restants, le scheduler utilise une **fonction de priorité** qui attribue un **score de 0 à 10** à chaque nœud, puis choisit le meilleur.
+Parmi les nœuds restants, le scheduler fait appel à des **plugins de scoring** qui attribuent chacun un **score de 0 à 100** à chaque nœud (scores pondérés puis additionnés), puis choisit le meilleur.
 
 Exemple : si placer le pod sur un nœud y laisse **6 CPU libres** (4 de plus qu'un nœud alternatif), ce nœud obtient un **score plus élevé** et est sélectionné.
 
@@ -61,12 +61,22 @@ ps -aux | grep kube-scheduler
 | `--config=/etc/kubernetes/config/kube-scheduler.yaml` | Fichier de configuration **KubeSchedulerConfiguration** (profils de scheduling, plugins, plugins d'extension…). C'est la **méthode moderne** de configuration, préférée aux flags individuels. |
 | `--v=2` | **Niveau de verbosité** des logs. |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Fin des « fonctions de priorité » notées de 0 à 10** : l'ancienne API *Policy* (prédicats et priorités) a été **supprimée** (v1.23). Le scheduler repose sur le **Scheduling Framework** : des **plugins** branchés sur des points d'extension (`PreFilter`, `Filter`, `PostFilter`, `PreScore`, `Score`, `Reserve`, `Permit`, `Bind`…). Chaque plugin de score renvoie une note de **0 à 100** (`MaxNodeScore`).
+- **Vocabulaire officiel** : la documentation parle de **Filtering** et de **Scoring** (le « Ranking » de la leçon).
+- **Stratégie de score par défaut** : le plugin `NodeResourcesFit` utilise la stratégie **`LeastAllocated`** (favorise les nœuds les moins chargés, comme dans l'exemple des 6 CPU libres) ; `MostAllocated` et `RequestedToCapacityRatio` sont configurables.
+- **`KubeSchedulerConfiguration`** : l'API stable est **`kubescheduler.config.k8s.io/v1`** (les versions `v1beta2`/`v1beta3` ont été supprimées). Plusieurs **profils** (`schedulerName`) peuvent tourner dans un même processus, souvent à la place d'un second scheduler.
+- **Scheduling gates** (GA en v1.30) : `spec.schedulingGates` permet de bloquer la planification d'un pod tant que des conditions externes ne sont pas remplies.
+- **Workload-aware scheduling** (planification groupée d'un ensemble de pods) : **bêta en v1.38**.
+- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
+
 ### À retenir
 
 - **Scheduler = décision, Kubelet = exécution** : le scheduler choisit le nœud, il ne crée jamais le pod lui-même.
 - **Deux phases** à mémoriser :
   1. **Filtering** → écarte les nœuds inadaptés (ressources insuffisantes).
-  2. **Ranking** → note les nœuds restants (0 à 10) et retient le meilleur.
+  2. **Ranking** (*Scoring*) → note les nœuds restants (0 à 100 par plugin) et retient le meilleur.
 - Le **ranking** favorise typiquement le nœud qui laisse le plus de **ressources libres** après placement.
 - Les critères avancés de placement relèvent d'autres mécanismes à approfondir : **taints/tolerations, node selectors, node affinity, resource requests/limits**.
 - Kubernetes autorise des **schedulers personnalisés** (multi-schedulers).

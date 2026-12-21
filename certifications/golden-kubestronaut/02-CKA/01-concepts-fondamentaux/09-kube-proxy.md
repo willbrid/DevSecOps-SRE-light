@@ -52,11 +52,25 @@ Vérifier le processus et ses options actives :
 ps -aux | grep kube-proxy
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Modes de kube-proxy sous Linux** (`--proxy-mode` ou champ `mode` du fichier `KubeProxyConfiguration`) :
+  - **`iptables`** : mode **par défaut** en v1.38 lorsqu'aucun mode n'est défini.
+  - **`nftables`** : **GA depuis la v1.33**, nécessite un noyau Linux **≥ 5.13**. C'est le successeur recommandé, et une future version doit en faire le défaut (KEP-5343).
+  - **`ipvs`** : **déprécié** depuis la v1.35. Il sera **désactivé par défaut en v1.40** (réactivable via la feature gate `KubeProxyIPVS`) et **supprimé en v1.43**. Migrer vers `nftables`.
+  - **`userspace`** : **supprimé** (v1.26), à ne plus utiliser.
+  - Sous Windows : mode **`kernelspace`**.
+- **Définir le mode explicitement** dans la ConfigMap `kube-proxy` (namespace `kube-system`) pour qu'une montée de version ne change pas le backend sans qu'on le remarque.
+- **kube-proxy ne « proxifie » plus le trafic** : il observe les **Services** et les **EndpointSlices** via l'API Server, programme le noyau (iptables/nftables/IPVS), puis sort du chemin des données.
+- **Configuration par fichier** : la plupart des flags (`--proxy-mode`, `--cluster-cidr`…) sont à remplacer par le fichier `--config` (`KubeProxyConfiguration`, API `kubeproxy.config.k8s.io/v1alpha1`).
+- **kube-proxy est optionnel** : certains CNI (ex. Cilium avec eBPF) le remplacent entièrement ; kubeadm permet alors de sauter son installation (`--skip-phases=addon/kube-proxy`).
+- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
+
 ### À retenir
 
 - **Service = IP stable ; Pod = IP éphémère.** Kube Proxy fait le lien entre les deux.
 - Un **Service** est une abstraction virtuelle (endpoint persistant), **pas** un conteneur ni une interface réseau.
-- **Kube Proxy tourne sur chaque nœud** : il observe les Services et programme les **règles réseau** (souvent **iptables**, parfois **IPVS**) pour rediriger `IP de Service → IP de pod`.
+- **Kube Proxy tourne sur chaque nœud** : il observe les Services et programme les **règles réseau** (**iptables** par défaut, **nftables** recommandé, **IPVS** déprécié) pour rediriger `IP de Service → IP de pod`.
 - Avec **kubeadm**, il est déployé en **DaemonSet** dans `kube-system` → un pod par nœud, garanti.
 - Vérification : `kubectl get pods -n kube-system` et `kubectl get daemonset -n kube-system`.
 - À ne pas confondre : le **DNS du cluster** (CoreDNS) résout le *nom* du Service en IP ; **Kube Proxy** route ensuite cette IP vers le pod.

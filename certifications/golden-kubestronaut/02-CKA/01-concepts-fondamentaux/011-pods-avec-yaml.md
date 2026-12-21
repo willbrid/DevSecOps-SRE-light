@@ -138,6 +138,15 @@ Et si on veut consulter la page **nginx**, on peut exposer le pods via un servic
 kubectl expose pod nginx --port 80 --type NodePort
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Nouvelle condition de Pod** : `kubectl describe` affiche aussi **`PodReadyToStartContainers`** (stable depuis la v1.37), positionnée à `True` par le kubelet une fois le **sandbox** et le **réseau** du Pod créés, avant le pull des images. Liste actuelle : `PodScheduled`, `PodReadyToStartContainers`, `Initialized`, `ContainersReady`, `Ready`.
+- **Générer le YAML au lieu de l'écrire** (gain de temps à l'examen) : `kubectl run nginx --image nginx --dry-run=client -o yaml > pod.yaml`.
+- **Vérifier un champ** : `kubectl explain pod.spec.containers` (ou `--recursive`) affiche la documentation du schéma directement depuis l'API Server.
+- **Validation côté serveur** : `kubectl apply` utilise par défaut `--validate=strict`, qui **rejette les champs inconnus ou dupliqués** (ex. faute de frappe dans un nom de champ). C'est le cas depuis l'arrivée en GA de la validation des champs côté serveur (v1.27).
+- **Server-Side Apply** (`kubectl apply --server-side`, GA) : le suivi des champs (*managedFields*) se fait côté API Server, ce qui est plus fiable que l'annotation `last-applied-configuration` du `apply` classique.
+- **Préférences kubectl (kuberc)** : stables en v1.38. Le fichier `~/.kube/kuberc` permet de définir des alias et des options par défaut (ex. forcer `--server-side`).
+
 ### À retenir
 
 - **4 champs racine obligatoires** dans tout manifeste : **`apiVersion`, `kind`, `metadata`, `spec`** (à mémoriser absolument).

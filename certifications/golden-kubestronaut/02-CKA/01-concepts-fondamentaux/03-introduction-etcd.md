@@ -90,6 +90,15 @@ export ETCDCTL_API=3
 
 > A partir de la version v3.6 l'etcd n'expose plus l'api v2.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Suppression de l'API v2** : etcd **v3.5 est la dernière version** qui supporte l'API v2. En v3.6, le flag `--enable-v2` a été **supprimé** et le *v2store* ne peut plus être activé.
+- **`ETCDCTL_API=3` n'est plus nécessaire** : l'API v3 est la valeur **par défaut** d'etcdctl depuis la **v3.4**. La variable reste utile seulement sur les anciennes installations (≤ v3.3, encore présentes dans certains environnements de lab ou d'examen), d'où la section sur la transition v2 → v3.
+- **Commande `set`** : elle n'existe qu'en API v2 et n'est donc plus disponible avec un etcd ≥ v3.6.
+- **Statut CNCF** : etcd est un projet **gradué** (*graduated*) de la CNCF depuis **novembre 2020** (incubé en novembre 2018).
+- **etcdutl** : depuis la v3.5, les opérations **hors ligne** (restauration de snapshot, défragmentation hors ligne, statut d'un snapshot) passent par **`etcdutl`**. Dans etcdctl, `snapshot restore` et `snapshot status` sont dépréciés au profit d'`etcdutl snapshot restore|status`.
+- **Versions** : les branches maintenues sont v3.5, v3.6 et v3.7 (ex. v3.7.2, v3.6.15, v3.5.34 en septembre 2026).
+
 ### À retenir
 
 - **etcd** = magasin clé-valeur **distribué, fiable, simple et rapide** ; cœur du stockage d'état dans Kubernetes.
@@ -99,8 +108,8 @@ export ETCDCTL_API=3
 - **Piège d'examen** — commande selon l'API :
   - API **v2** → `set` pour écrire
   - API **v3** → `put` pour écrire (et `get` pour lire dans les deux)
-- Toujours **vérifier/fixer** `ETCDCTL_API=3` avant de manipuler etcd, sinon les commandes peuvent échouer ou différer.
-- etcd est un projet **CNCF** (incubé en novembre 2018).
+- Sur une ancienne installation (etcdctl ≤ v3.3), **vérifier/fixer** `ETCDCTL_API=3` avant de manipuler etcd ; depuis la v3.4, l'API v3 est utilisée par défaut.
+- etcd est un projet **CNCF** (incubé en novembre 2018, gradué en novembre 2020).
 
 ### Liens utiles
 

@@ -48,13 +48,22 @@ kubectl run nginx --image nginx
 Vérifier l'état :
 ```bash
 kubectl get pods
-# NAME                   READY   STATUS              RESTARTS   AGE
-# nginx-8586cf59-whssr   1/1     Running   0          8s
+# NAME    READY   STATUS    RESTARTS   AGE
+# nginx   1/1     Running   0          8s
 ```
 
 États successifs typiques : **`ContainerCreating` → `Running`**.
 
 > À ce stade, l'accès **externe** au serveur nginx n'est **pas** configuré : il n'est accessible **qu'à l'intérieur du nœud**. L'exposition passera par les **Services** (leçon ultérieure).
+
+### Mises à jour par rapport à la documentation officielle
+
+- **`kubectl run` ne crée plus qu'un Pod** : depuis la v1.18, les *generators* ont été supprimés. `kubectl run nginx --image nginx` crée un Pod nommé exactement `nginx`, et non plus un Deployment (d'où les anciens noms comme `nginx-8586cf59-whssr`). Pour un Deployment : `kubectl create deployment nginx --image nginx`.
+- **Astuce d'examen** : générer un manifeste sans rien créer avec `kubectl run nginx --image nginx --dry-run=client -o yaml > pod.yaml` (l'ancien `--dry-run` sans valeur a été supprimé).
+- **Sidecar containers natifs** (GA en v1.33) : un sidecar se déclare dans `initContainers` avec **`restartPolicy: Always`**. Il démarre **avant** les conteneurs applicatifs, reste actif pendant toute la vie du Pod et s'arrête **après** eux. La phrase « ils démarrent et s'arrêtent ensemble » est donc à nuancer : l'ordre de démarrage/arrêt est maîtrisé.
+- **Init containers** : conteneurs exécutés **un par un et jusqu'à leur fin** avant les conteneurs principaux (préparation, attente d'une dépendance).
+- **Ressources au niveau du Pod** (GA en v1.38) : on peut définir des `requests`/`limits` dans `spec.resources` pour l'ensemble du Pod, et les **redimensionner sans redémarrage** (*in-place resize*) sur les nœuds Linux.
+- **`docker run --link`** est une fonctionnalité **héritée** (*legacy*) de Docker ; on utilise aujourd'hui des réseaux Docker définis par l'utilisateur. L'exemple reste valable pour illustrer le problème.
 
 ### À retenir
 

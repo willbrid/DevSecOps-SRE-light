@@ -11,7 +11,7 @@ Le Kubelet est le **« capitaine du navire »** sur chaque nœud. Ses responsabi
 - **Surveiller en continu** l'état des pods et de leurs conteneurs.
 - **Remonter le statut** du nœud et de ses charges de travail à l'**API Server**.
 
-Quand il reçoit l'ordre d'exécuter un pod, le Kubelet communique avec le **container runtime** (ex. containerd/Docker) pour **télécharger l'image** et **lancer le conteneur**, puis en **maintient la santé**.
+Quand il reçoit l'ordre d'exécuter un pod, le Kubelet communique avec le **container runtime** compatible CRI (ex. containerd, CRI-O) pour **télécharger l'image** et **lancer le conteneur**, puis en **maintient la santé**.
 
 > Le Kubelet est **l'intermédiaire** entre le **plan de contrôle** et le **container runtime**.
 
@@ -51,6 +51,16 @@ ps -aux | grep kubelet
 ```
 
 On y voit notamment `--bootstrap-kubeconfig` (**TLS bootstrapping**), `--kubeconfig`, `--config`, `--cgroup-driver`.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Docker n'est plus un runtime direct du kubelet** : depuis la v1.24, le kubelet ne parle qu'à un runtime **CRI** (containerd, CRI-O, ou Docker Engine via **cri-dockerd**). Depuis la v1.36, containerd doit être en version **2.x**.
+- **Flags dépréciés au profit du fichier `--config`** : `--container-runtime-endpoint`, `--cgroup-driver` et la plupart des autres flags sont marqués *DEPRECATED* dans la référence officielle. Ils fonctionnent encore, mais doivent être remplacés par les champs de `KubeletConfiguration` (`containerRuntimeEndpoint`, `cgroupDriver`…).
+- **Driver cgroup fourni par le runtime** : depuis la v1.34 (GA), le kubelet récupère le driver cgroup auprès du runtime CRI. En **v1.38**, l'ancien mécanisme de configuration du driver cgroup n'est plus autorisé par défaut, et `--cgroup-driver` devient inutile avec un runtime récent.
+- **cgroup v1 déprécié** (v1.35) : par défaut, le kubelet refuse de démarrer sur un nœud en cgroup v1.
+- **Le kubelet tourne sur tous les nœuds, y compris le plan de contrôle** : avec kubeadm, c'est lui qui lance les composants du plan de contrôle comme *static pods* (`staticPodPath: /etc/kubernetes/manifests`). kubeadm ne l'installe pas, mais **génère sa configuration** (`/var/lib/kubelet/config.yaml`, `/etc/kubernetes/kubelet.conf`) lors de `kubeadm init/join`.
+- **Pods prêts à démarrer** : le kubelet positionne la condition **`PodReadyToStartContainers`** (stable depuis la v1.37) une fois le sandbox et le réseau du pod créés.
+- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
 
 ### À retenir
 

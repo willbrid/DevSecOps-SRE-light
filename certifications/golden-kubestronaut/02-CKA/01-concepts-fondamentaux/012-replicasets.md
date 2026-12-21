@@ -130,6 +130,16 @@ Pour un scaling **automatique** basé sur des métriques → **Horizontal Pod Au
 | Scaler (via fichier) | `kubectl scale --replicas=6 -f replicaset-definition.yaml` |
 | Scaler (par nom) | `kubectl scale --replicas=6 replicaset/myapp-replicaset` |
 
+### Mises à jour par rapport à la documentation officielle
+
+- **ReplicationController : toujours disponible, mais déconseillé**. Il n'est ni supprimé ni formellement déprécié dans l'API `v1`, mais la documentation officielle indique qu'un **Deployment qui pilote un ReplicaSet** est désormais la méthode recommandée pour la réplication.
+- **Ne pas créer de ReplicaSet directement** : la documentation recommande d'utiliser un **Deployment**, qui gère les ReplicaSets à votre place et ajoute les rolling updates et les rollbacks. Un ReplicaSet seul ne met **pas à jour** les Pods existants si l'on change `spec.template`.
+- **Sélecteurs ensemblistes** : la « sélection plus riche » du ReplicaSet correspond à **`matchExpressions`** (opérateurs `In`, `NotIn`, `Exists`, `DoesNotExist`), en plus de `matchLabels`.
+- **`spec.selector` est immuable** en `apps/v1` : on ne peut plus le modifier après création.
+- **Ordre de suppression lors d'un scale-down** : le contrôleur supprime d'abord les Pods en attente ou non prêts. L'annotation **`controller.kubernetes.io/pod-deletion-cost`** permet d'influencer ce choix.
+- **Adoption** : un Pod adopté reçoit une **`ownerReference`** vers le ReplicaSet (visible avec `kubectl get pod -o yaml`).
+- **HPA** : utiliser l'API **`autoscaling/v2`** (les versions `v2beta1`/`v2beta2` ont été supprimées). L'HPA nécessite **metrics-server**. Commande rapide : `kubectl autoscale rs myapp-replicaset --min=3 --max=10 --cpu-percent=80`.
+
 ### À retenir
 
 - **RC et ReplicaSet** garantissent tous deux un **nombre désiré de réplicas** ; le **ReplicaSet (`apps/v1`)** est le choix moderne et **exige un `selector`**.

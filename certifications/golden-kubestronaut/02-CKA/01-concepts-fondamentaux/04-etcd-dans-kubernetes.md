@@ -109,11 +109,20 @@ Exemple de sortie :
 Le répertoire racine d'etcd (le **registry**) contient des sous-répertoires pour les composants Kubernetes : **nodes, pods, ReplicaSets, Deployments**, etc.
 
 ```
-kubectl exec etcd-controlplane -n kube-system -- sh -c "ETCDCTL_API=3 etcdctl get / \
+kubectl exec etcd-controlplane -n kube-system -- sh -c "ETCDCTL_API=3 etcdctl get / --prefix --keys-only \
   --cacert /etc/kubernetes/pki/etcd/ca.crt \
   --cert /etc/kubernetes/pki/etcd/server.crt \
   --key /etc/kubernetes/pki/etcd/server.key"
 ```
+
+### Mises à jour par rapport à la documentation officielle
+
+- **Commande d'inspection** : `etcdctl get /` seul ne renvoie que la clé littérale `/`. Pour lister l'arborescence, ajouter **`--prefix --keys-only`**. Avec kubeadm, etcd impose le **TLS mutuel** : il faut aussi passer `--cacert`, `--cert` et `--key` (fichiers sous `/etc/kubernetes/pki/etcd/`).
+- **`ETCDCTL_API=3` est superflu** avec les images etcd utilisées par Kubernetes (etcd ≥ 3.5) : l'API v3 est utilisée par défaut. Le laisser ne pose aucun problème.
+- **Nom du pod etcd** : avec kubeadm, il s'appelle `etcd-<nom-du-nœud>` (ex. `etcd-controlplane`). `etcd-master` correspond à un ancien nommage de nœud.
+- **Valeurs stockées** : la plupart des objets sont enregistrés au format **protobuf** (et non en JSON) sous `/registry/...`. Les **Secrets** ne sont chiffrés au repos que si `--encryption-provider-config` est configuré sur l'API Server (le provider **KMS v2** est recommandé).
+- **Topologies HA** (documentation kubeadm) : etcd **empilé** (*stacked*, un membre etcd par nœud du plan de contrôle) ou etcd **externe** (cluster etcd dédié). Prévoir un **nombre impair** de membres (3 ou 5) pour le quorum : un cluster de 2 membres, comme dans l'exemple `--initial-cluster`, ne tolère aucune panne.
+- **Sauvegarde/restauration** : `etcdctl snapshot save` pour la sauvegarde ; restauration de préférence avec **`etcdutl snapshot restore`** (etcd ≥ 3.5).
 
 ### À retenir
 

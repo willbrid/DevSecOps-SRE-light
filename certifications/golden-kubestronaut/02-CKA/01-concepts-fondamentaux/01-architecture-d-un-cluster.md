@@ -41,6 +41,16 @@ Les *worker nodes* (comparables aux cargos) sont responsables de **l'exécution 
 
 La **séparation claire** et la **coordination** entre nœuds maîtres et nœuds de travail sont fondamentales dans la capacité de Kubernetes à automatiser et rationaliser l'orchestration des conteneurs.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Terminologie** : la documentation officielle ne parle plus de *master node* mais de **nœud du plan de contrôle** (*control plane node*). Le label et le taint `node-role.kubernetes.io/master` ont été **supprimés** de kubeadm (v1.25) au profit de `node-role.kubernetes.io/control-plane`.
+- **Docker n'est plus un runtime direct** : depuis la v1.24 (suppression du *dockershim*), le kubelet ne parle qu'à un runtime **compatible CRI** (containerd, CRI-O). Docker Engine reste utilisable uniquement via l'adaptateur externe **cri-dockerd**.
+- **cloud-controller-manager** : composant optionnel du plan de contrôle (absent de la leçon) qui contient la logique propre au fournisseur cloud (nœuds, routes, load balancers).
+- **Kube Proxy est optionnel** : certains plugins réseau (CNI) le remplacent entièrement (ex. Cilium en mode *kube-proxy replacement*).
+- **ReplicationController** : toujours présent dans l'API, mais la documentation recommande les **Deployments** (qui pilotent des ReplicaSets) ; c'est le contrôleur ReplicaSet qui fait aujourd'hui l'essentiel de ce travail.
+- **Les nœuds du plan de contrôle exécutent aussi un kubelet** : avec kubeadm, les composants du plan de contrôle tournent comme *static pods* lancés par le kubelet.
+- **Versions** : la dernière version mineure est la **v1.38** (16 décembre 2026). Kubernetes maintient les **3 dernières versions mineures** (1.36, 1.37, 1.38).
+
 ### Points essentiels à retenir pour l'apprentissage
 
 - **etcd** = source de vérité de l'état du cluster (clé-valeur + quorum).

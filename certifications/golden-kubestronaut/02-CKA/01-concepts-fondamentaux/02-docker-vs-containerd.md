@@ -4,7 +4,7 @@
 
 ### L'évolution des container runtimes
 
-Aux débuts des conteneurs, **Docker dominait** grâce à son interface intuitive. Kubernetes a d'abord été conçu pour orchestrer des conteneurs Docker, créant un **fort couplage** entre les deux. D'autres runtimes (comme **Rocket/rkt**) ont ensuite cherché à s'intégrer.
+Aux débuts des conteneurs, **Docker dominait** grâce à son interface intuitive. Kubernetes a d'abord été conçu pour orchestrer des conteneurs Docker, créant un **fort couplage** entre les deux. D'autres runtimes (comme **Rocket/rkt**, aujourd'hui abandonné) ont ensuite cherché à s'intégrer.
 
 Pour répondre à ce besoin, Kubernetes a introduit la **CRI (Container Runtime Interface)**. La CRI standardise les runtimes en imposant la conformité aux standards **OCI (Open Container Initiative)** :
 - **Image specification** → pour la construction des images
@@ -61,7 +61,7 @@ $ docker run --name webserver -p 80:80 -d nginx
 ### Les outils CRI : la perspective Kubernetes
 
 **crictl (CRI CTL)** :
-- Interagit avec **n'importe quel runtime compatible CRI** (ContainerD, Rocket, etc.).
+- Interagit avec **n'importe quel runtime compatible CRI** (ContainerD, CRI-O, etc.).
 - Maintenu par la **communauté Kubernetes** (contrairement à CTR et NerdCTL, développés par la communauté ContainerD).
 - Destiné au **débogage et à l'inspection**.
 
@@ -123,6 +123,15 @@ Même si Kubernetes a **officiellement déprécié Docker** comme runtime, Docke
 > Bien que Kubernetes n'exige pas Docker pour l'orchestration, **utiliser Docker pour comprendre les fondamentaux des conteneurs reste précieux**. Une fois ces bases maîtrisées, le passage vers Kubernetes et containerd devient plus intuitif.
 
 > Si Docker n'est pas installé ou si l'on préfère containerd, on peut convertir les commandes Docker en leurs équivalents **`kubectl`**.
+
+### Mises à jour par rapport à la documentation officielle
+
+- **rkt (Rocket) a été abandonné** (projet archivé en 2020) : il n'est plus un runtime utilisable avec Kubernetes ni avec crictl. Les runtimes CRI de référence sont **containerd** et **CRI-O**.
+- **Fin du support de containerd 1.x** : la v1.35 est la dernière version de Kubernetes à supporter containerd 1.x. Depuis la **v1.36**, il faut **containerd 2.x** (la métrique kubelet `kubelet_cri_losing_support` signale les nœuds concernés).
+- **Driver cgroup détecté via le CRI** : depuis la v1.34 (GA), le kubelet récupère automatiquement le driver cgroup (`systemd`/`cgroupfs`) auprès du runtime (containerd ≥ 2.0, CRI-O ≥ 1.28). En **v1.38**, l'ancien mécanisme de configuration du driver cgroup côté kubelet n'est plus autorisé par défaut.
+- **cgroup v1 déprécié** (v1.35) : par défaut, le kubelet **refuse de démarrer** sur un nœud en cgroup v1 ; **cgroup v2** est la norme.
+- **Endpoints par défaut de crictl** : le socket `dockershim.sock` n'existe plus. crictl a déprécié la détection automatique des endpoints : il faut les déclarer dans `/etc/crictl.yaml` (`runtime-endpoint`, `image-endpoint`) ou via `--runtime-endpoint` / `CONTAINER_RUNTIME_ENDPOINT`.
+- **Docker Engine reste utilisable comme runtime**, mais uniquement via l'adaptateur externe **cri-dockerd** (maintenu par Mirantis, hors projet Kubernetes). Kubernetes n'a jamais « déprécié Docker » en tant qu'outil de build : seul le *dockershim* intégré a été supprimé.
 
 ### À retenir
 

@@ -95,6 +95,15 @@ ExecStart=/usr/local/bin/kube-apiserver \\
 
 > Beaucoup d'options concernent les **certificats** : elles sécurisent les canaux entre les composants.
 
+### Mises à jour par rapport à la documentation officielle
+
+- **Étape d'admission oubliée** : entre la validation et l'écriture dans etcd, chaque requête d'écriture traverse les **admission controllers** (*mutating* puis *validating*), y compris les webhooks et les **ValidatingAdmissionPolicy** (CEL, GA en v1.30). Le pipeline réel est : *Authentification → Autorisation → Admission (mutation) → Validation du schéma → Admission (validation) → etcd*.
+- **Modèle « watch »** : l'API Server ne « transmet » pas activement l'information au Kubelet ou au Scheduler. Ce sont ces composants qui **surveillent** (*watch*) l'API Server et réagissent aux changements.
+- **`--authorization-config`** (configuration d'autorisation structurée, GA en v1.32) : fichier de configuration qui permet de chaîner plusieurs autorisateurs et webhooks. Il est **mutuellement exclusif** avec `--authorization-mode`, qui reste supporté.
+- **Plugins d'admission activés par défaut** : la plupart de ceux cités (`NamespaceLifecycle`, `LimitRanger`, `ServiceAccount`, `DefaultStorageClass`, `ResourceQuota`…) sont **déjà activés par défaut** ; `--enable-admission-plugins` sert surtout à en **ajouter** (ex. `NodeRestriction`, que kubeadm active).
+- **Plugin `PodSecurityPolicy` supprimé** (v1.25) : il est remplacé par l'admission **Pod Security** (labels `pod-security.kubernetes.io/*` sur les namespaces).
+- **Version des binaires** : l'exemple utilise la v1.34.12, qui n'est plus maintenue (fin de vie fin octobre 2026). Pour une installation réelle, choisir une version supportée (**1.36, 1.37 ou 1.38**) sur https://kubernetes.io/releases/.
+
 ### Vérifier le déploiement
 
 **Cluster monté avec kubeadm** → l'API Server tourne comme **pod** dans le namespace `kube-system` :

@@ -49,7 +49,7 @@ spec:
 
 ```bash
 kubectl create -f deployment-definition.yml
-# deployment "myapp-deployment" created
+# deployment.apps/myapp-deployment created
 ```
 
 ```bash
@@ -89,6 +89,10 @@ Quelques précisions utiles, à jour fin 2026, que la leçon n'aborde pas :
 - **Pattern zéro-downtime** : commencer avec maxSurge: 25% et maxUnavailable: 0 ; utiliser **`Recreate`** pour les bases de données, car deux versions d'un même SGBD peuvent corrompre les données.
 - **`revisionHistoryLimit`** : on règle le champ `.spec.revisionHistoryLimit` pour indiquer combien d'anciens ReplicaSets conserver ; le reste est nettoyé en arrière-plan, et la valeur par défaut est 10. Le mettre à **0** supprime tout historique → **plus aucun rollback possible**.
 - **Piège après un `rollout undo`** : un `kubectl apply -f` du fichier inchangé **réapplique l'ancienne image** (ton manifeste « gagne » à la prochaine application), donc il faut aussi corriger le YAML. Après un undo, un simple kubectl apply -f du fichier inchangé ramène l'image défectueuse.
+- **Format de sortie de kubectl** : les messages incluent désormais le groupe d'API (`deployment.apps/myapp-deployment created`) et non plus `deployment "myapp-deployment" created`.
+- **`kubectl rollout restart deployment/<nom>`** : relance progressivement tous les Pods sans modifier l'image (utile après un changement de ConfigMap/Secret).
+- **`kubectl rollout history deployment/<nom> --revision=N`** : affiche le détail d'une révision ; **`kubectl rollout undo … --to-revision=N`** : revient à une révision précise.
+- **`progressDeadlineSeconds`** (défaut **600 s**) : au-delà de ce délai sans progression, le rollout reçoit la condition `Progressing=False` (raison `ProgressDeadlineExceeded`) et `kubectl rollout status` renvoie une erreur. Il n'y a **pas de rollback automatique**.
 - **Note d'écosystème** (hors Deployment mais utile) : le Kubernetes Dashboard a été archivé par son propriétaire le 21 janvier 2026, son README orientant vers Headlamp ([https://headlamp.dev/](https://headlamp.dev/)).
 
 ### À retenir

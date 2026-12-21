@@ -13,11 +13,11 @@ Les controllers sont le **« cerveau »** derrière de nombreuses opérations : 
 
 ### Le Node Controller en détail (timings importants)
 
-- Il vérifie l'état des nœuds **toutes les 5 secondes** via le Kube API Server.
+- Il vérifie l'état des nœuds **toutes les 5 secondes** via le Kube API Server (`--node-monitor-period`).
 - Si un nœud cesse d'envoyer ses **heartbeats**, il **n'est pas marqué immédiatement** comme injoignable :
-  - **période de grâce de 40 secondes** (`--node-monitor-grace-period`),
-  - puis **5 minutes supplémentaires** de récupération possible (`--pod-eviction-timeout`),
-  - avant que ses pods ne soient **replanifiés** sur un nœud sain.
+  - **période de grâce de 50 secondes** (`--node-monitor-grace-period`, 40 s avant la v1.32), après laquelle le nœud passe `NotReady`/`Unknown` et reçoit un taint `node.kubernetes.io/unreachable` ou `not-ready` (*NoExecute*),
+  - puis **5 minutes supplémentaires** (`tolerationSeconds: 300`, la tolérance ajoutée par défaut à chaque pod) de récupération possible,
+  - avant que ses pods ne soient **évincés** puis recréés par leur contrôleur sur un nœud sain.
 
 Exemple d'un nœud défaillant :
 ```bash
@@ -94,12 +94,21 @@ Vérifier le processus et ses options actives :
 ps -aux | grep kube-controller-manager
 ```
 
+### Mises à jour par rapport à la documentation officielle
+
+- **`--pod-eviction-timeout` a été supprimé** (déprécié puis retiré vers la v1.27) : il était sans effet depuis que l'**éviction basée sur les taints** est activée par défaut. Le délai de 5 minutes vient désormais des tolérances ajoutées automatiquement aux pods, réglables côté API Server avec `--default-not-ready-toleration-seconds` et `--default-unreachable-toleration-seconds` (défaut **300**), ou pod par pod via `tolerationSeconds`.
+- **`--node-monitor-grace-period` vaut 50 s** (et non plus 40 s) depuis la v1.32. Il doit rester un multiple de la fréquence de mise à jour du statut du kubelet (`nodeStatusUpdateFrequency`).
+- **Heartbeats via les Leases** : les nœuds signalent leur présence surtout par des objets **Lease** dans le namespace `kube-node-lease` (renouvelés toutes les ~10 s), plus légers que les mises à jour du `NodeStatus`.
+- **Nouveaux noms des contrôleurs** : `--controllers` utilise désormais des noms suffixés par `-controller` (ex. `token-cleaner-controller`, `bootstrap-signer-controller`). Les anciens alias (`tokencleaner`, `bootstrapsigner`) restent acceptés. Exemple : `--controllers=*,-token-cleaner-controller`.
+- **ReplicationController** : son contrôleur existe toujours, mais la documentation recommande les **Deployments/ReplicaSets** (contrôleurs `deployment-controller` et `replicaset-controller`).
+- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
+
 ### À retenir
 
 - Le **Kube Controller Manager** = **un seul processus** qui embarque **tous** les controllers du cluster.
 - Principe fondamental : chaque controller **observe → compare à l'état désiré → agit** (boucle de réconciliation).
-- **Timings du Node Controller** (fréquents à l'examen) : vérification **toutes les 5 s**, grâce de **40 s**, puis **5 min** avant éviction/replanification des pods.
-- **`--controllers=*,-foo`** : `*` active tout, `-foo` désactive ; `bootstrapsigner` et `tokencleaner` sont **off par défaut**.
+- **Timings du Node Controller** (fréquents à l'examen) : vérification **toutes les 5 s**, grâce de **50 s** (40 s avant la v1.32), puis **5 min** (tolérance par défaut de 300 s) avant éviction/replanification des pods.
+- **`--controllers=*,-foo`** : `*` active tout, `-foo` désactive ; `bootstrap-signer-controller` et `token-cleaner-controller` (alias `bootstrapsigner`, `tokencleaner`) sont **off par défaut**.
 - **Lien crypto avec l'API Server** : Controller Manager **signe** les tokens SA (clé **privée**) ↔ API Server les **vérifie** (clé **publique**).
 - `--leader-elect=true` est essentiel en **HA** multi-masters.
 - Inspection : **pod** (`/etc/kubernetes/manifests`, kubeadm) ou **service** + `ps -aux | grep`.
