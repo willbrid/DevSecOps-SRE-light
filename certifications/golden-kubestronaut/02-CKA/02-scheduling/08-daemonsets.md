@@ -51,11 +51,20 @@ spec:
 
 ```bash
 kubectl apply -f daemonset.yaml
-kubectl create daemonset monitoring-daemon --image=monitoring-agent:latest
 kubectl get daemonsets        # ou : kubectl get ds
 kubectl describe daemonset monitoring-daemon
 ```
+
 Sortie `get ds` — colonnes **DESIRED / CURRENT / READY / UP-TO-DATE / AVAILABLE** (DESIRED = nombre de nœuds éligibles, pas un nombre fixe choisi).
+
+```bash
+kubectl create deployment monitoring-daemon --image=monitoring-agent:latest --dry-run=client -o yaml > manifest.yaml
+```
+
+Ensuite on transforme le manifest en un manifest daemonset :
+- remplacer le kind **Deployment** par **DaemonSet**
+- supprimer les champs **replicas**, **strategy** ainsi que tout bloc d’état (champ **status**) généré par la simulation (« dry-run ») du déploiement.
+- se rassurer que **spec.selector.matchLabels** correspond à **spec.template.metadata.labels**
 
 #### Scheduling : évolution historique
 
