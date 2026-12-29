@@ -52,7 +52,7 @@ kubectl set image deployment nginx nginx=nginx:1.18
 
 `kubectl edit pod myapp-pod` récupère l'objet **vivant** depuis l'API server et l'ouvre. Cette représentation contient souvent des **champs en plus** (ex. `status`) et peut différer du manifeste local.
 
-> Éditer l'objet vivant change l'état du cluster **mais pas** les fichiers locaux. Si quelqu'un réapplique le fichier d'origine, **les éditions vivantes sont écrasées**. → Préférer éditer le manifeste local puis `kubectl apply -f`, pour garder les changements versionnés.
+> Éditer l'objet vivant change l'état du cluster **mais pas** les fichiers locaux. Si quelqu'un réapplique le fichier d'origine, **les éditions vivantes portant sur des champs définis dans ce fichier sont écrasées**. → Préférer éditer le manifeste local puis `kubectl apply -f`, pour garder les changements versionnés.
 
 ### Synchroniser fichiers locaux et cluster
 
@@ -97,7 +97,7 @@ Compléments utiles (concepts stables, non couverts par la leçon) :
 - **Impératif = comment** (commandes) ; **déclaratif = quoi** (manifestes + réconciliation).
 - Le déclaratif gagne sur l'**idempotence, le versioning, la collaboration** → à privilégier en prod.
 - **`apply`** (déclaratif, fusion minimale) > **`create`** (échoue si existe) et > **`replace`** (écrase tout).
-- **Piège `kubectl edit`** : modifie le cluster mais pas tes fichiers → un `apply` du fichier d'origine écrase l'édition. Édite le fichier, pas l'objet vivant.
+- **Piège `kubectl edit`** : modifie le cluster mais pas tes fichiers → un `apply` du fichier d'origine écrase l'édition des champs qu'il définit. Édite le fichier, pas l'objet vivant.
 - `--force --grace-period=0` = dangereux (pas de terminaison gracieuse).
 - **Stratégie d'examen** : impératif pour les tâches rapides, déclaratif (`apply`) pour tout ce qui doit être suivi/réutilisé ; astuce reine : `--dry-run=client -o yaml` pour générer un squelette de manifeste.
 - **Nouveautés vs leçon** : **Server-Side Apply** (managed fields) ; **`kubectl diff`** ; **`--dry-run=client/server`** ; **Kustomize** via `-k` ; **GitOps** (Argo CD/Flux).

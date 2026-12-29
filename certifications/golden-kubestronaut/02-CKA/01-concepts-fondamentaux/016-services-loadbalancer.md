@@ -45,7 +45,7 @@ kubectl get svc voting-service
 
 ### Sur bare-metal / plateforme non supportée
 
-Sans cloud controller (VirtualBox, bare-metal, certains outils locaux), `type: LoadBalancer` **ne provisionne rien** automatiquement et **retombe généralement sur un comportement NodePort**. Alternatives :
+Sans cloud controller (VirtualBox, bare-metal, certains outils locaux), `type: LoadBalancer` **ne provisionne aucun load balancer** : `EXTERNAL-IP` reste `<pending>` et le Service n'est joignable que par son **ClusterIP** et son **NodePort**. Alternatives :
 - **Reverse proxy dédié** (HAProxy, NGINX) devant le cluster.
 - **MetalLB** → apporte la sémantique LoadBalancer aux clusters bare-metal (https://metallb.universe.tf).
 - Solutions **spécifiques à la plateforme** : minikube et kind ont des mécanismes/plugins pour simuler un LoadBalancer.
@@ -61,24 +61,24 @@ Sans cloud controller (VirtualBox, bare-metal, certains outils locaux), `type: L
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Comment c'est câblé** : pour implémenter un Service type: LoadBalancer, Kubernetes commence par faire l'équivalent d'un Service type: NodePort, puis le composant cloud-controller-manager configure le load balancer externe pour transférer le trafic vers ce node port (stable depuis la v1.24). Autrement dit : **LoadBalancer = ClusterIP + NodePort + LB externe**.
-- **`loadBalancerClass`** (champ moderne, à connaître) : pour un Service type: LoadBalancer, le champ .spec.loadBalancerClass permet d'utiliser une implémentation de load balancer autre que celle par défaut du cloud provider. Si spec.loadBalancerClass n'est pas défini, le cloud provider existant prend la propriété du Service, afin de ne pas casser les clusters existants. Exemple AWS : `loadBalancerClass: service.k8s.aws/nlb`.
+- **Comment c'est câblé** : pour implémenter un Service type: LoadBalancer, Kubernetes commence par faire l'équivalent d'un Service type: NodePort, puis le composant cloud-controller-manager configure le load balancer externe pour transférer le trafic vers ce node port. Autrement dit : **LoadBalancer = ClusterIP + NodePort + LB externe**. L'allocation du NodePort peut être désactivée avec `spec.allocateLoadBalancerNodePorts: false` (stable depuis la v1.24), pour les implémentations qui routent directement vers les Pods.
+- **`loadBalancerClass`** (champ moderne, à connaître) : pour un Service type: LoadBalancer, le champ .spec.loadBalancerClass permet d'utiliser une implémentation de load balancer autre que celle par défaut du cloud provider. Si `spec.loadBalancerClass` n'est pas défini, c'est l'implémentation par défaut du cloud provider (si le cluster en a un) qui prend en charge le Service. Une fois défini, ce champ ne peut plus être modifié. Exemple AWS : `loadBalancerClass: service.k8s.aws/nlb`.
 - **Les intégrations cloud sont « out-of-tree »** : la logique spécifique au cloud vit dans le **cloud-controller-manager** (ou un contrôleur de LB dédié comme l'AWS Load Balancer Controller), plus dans le cœur de Kubernetes. Un Service LoadBalancer avec spec.loadBalancerClass est pris en charge par un contrôleur configuré pour surveiller cette classe ; l'implémentation par défaut l'ignore.
-- **Gateway API = la direction d'avenir** : le projet Gateway API est la nouvelle génération des API Ingress, Load Balancing et Service Mesh de Kubernetes. Pour les plateformes multi-équipes, Gateway API est le modèle long terme le plus propre, tandis que MetalLB rend le pattern LoadBalancer viable en bare-metal et hybride. Les grands clouds l'adoptent : AWS a livré le support GA de Gateway API dans son Load Balancer Controller, abandonnant la configuration par annotations au profit de CRD typés et validés.
-- **Astuce `externalIPs` retirée** : le champ `spec.externalIPs` a été déprécié/retiré (v1.36) ; l'alternative recommandée est justement un Service LoadBalancer (éventuellement avec une `loadBalancerClass` bidon pour le gérer manuellement).
+- **Gateway API** : famille d'API (installée sous forme de CRD) qui succède à **Ingress** pour le routage du trafic vers les Services, avec des rôles séparés entre équipes infrastructure et applicatives. Elle nécessite un contrôleur qui l'implémente.
+- **`externalIPs` déprécié** (v1.36) : le champ `spec.externalIPs` fonctionne encore, mais kube-proxy cessera de l'implémenter dans une version future. La documentation recommande un contrôleur de load balancer externe ou une implémentation de Gateway API.
 
 ### À retenir
 
 - **LoadBalancer = IP/hostname externe unique**, provisionné par le **cloud provider** → idéal pour exposer des services publics.
 - Mécanique en couches : **ClusterIP → NodePort → LB externe** (LoadBalancer englobe les deux autres).
-- **Hors cloud supporté**, `type: LoadBalancer` ne fait rien tout seul → utiliser **MetalLB**, un **reverse proxy**, ou les plugins minikube/kind.
+- **Hors cloud supporté**, `type: LoadBalancer` n'obtient pas d'IP externe tout seul → utiliser **MetalLB**, un **reverse proxy**, ou les plugins minikube/kind.
 - **NodePort** reste utile pour tests/clusters simples ; **LoadBalancer** pour la prod publique sur cloud.
-- **Nouveautés vs leçon** : la logique cloud est dans le **cloud-controller-manager** (out-of-tree) ; le champ **`loadBalancerClass`** choisit l'implémentation (ex. AWS NLB) ; **Gateway API** est le successeur moderne d'Ingress/LB pour les plateformes multi-équipes ; `externalIPs` est retiré.
+- **Nouveautés vs leçon** : la logique cloud est dans le **cloud-controller-manager** (out-of-tree) ; le champ **`loadBalancerClass`** choisit l'implémentation (ex. AWS NLB) ; **Gateway API** est le successeur d'Ingress ; `externalIPs` est **déprécié** (v1.36).
 
 ### Liens utiles
 
 - Services (doc Kubernetes) : https://kubernetes.io/docs/concepts/services-networking/service/
 - MetalLB : https://metallb.universe.tf
-- Doc LoadBalancer de minikube : https://minikube.sigs.k8s.io/docs/handbook/loadbalancer/
+- Accéder aux Services avec minikube (dont LoadBalancer) : https://minikube.sigs.k8s.io/docs/handbook/accessing/
 - HAProxy : https://www.haproxy.org — NGINX : https://www.nginx.com
-- Blog — Retrait de Service ExternalIPs (v1.36) : https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/
+- Blog — Dépréciation de Service ExternalIPs (v1.36) : https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/

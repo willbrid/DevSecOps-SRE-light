@@ -47,7 +47,7 @@ Lister les pods avec leurs étiquettes :
 kubectl get pods --show-labels
 ```
 
-Compter le nombre de pods avec une étiquette `env:dev` :
+Compter le nombre de pods avec une étiquette `env=dev` :
 
 ```bash
 kubectl get pods -l env=dev --no-headers | wc -l
@@ -55,12 +55,12 @@ kubectl get pods -l env=dev --no-headers | wc -l
 
 ### Comment les controllers utilisent labels et selectors
 
-Les controllers (ReplicaSets, Deployments, Services…) utilisent les **selectors** pour découvrir les objets à gérer ou vers qui router le trafic.
+Les controllers (ReplicaSets, Deployments…) utilisent les **selectors** pour découvrir les Pods à gérer, et les Services pour savoir vers quels Pods router le trafic.
 
 **Placement des labels dans un ReplicaSet** (3 endroits distincts, à ne pas confondre) :
 - `metadata.labels` → labels du ReplicaSet **lui-même** (pour sélectionner le RS).
 - `spec.template.metadata.labels` → labels **appliqués aux Pods** créés par le RS.
-- `spec.selector.matchLabels` → **quels Pods** le RS gère ; doit **correspondre exactement** aux labels du template.
+- `spec.selector.matchLabels` → **quels Pods** le RS gère ; doit **correspondre** aux labels du template, qui peut en porter d'autres en plus (ici `function`).
 
 ```yaml
 apiVersion: apps/v1
@@ -88,7 +88,7 @@ spec:
           image: simple-webapp
 ```
 
-> Si le `selector` ne matche pas les labels du template, le RS **ne gère pas** les Pods → source d'erreur classique.
+> Si le `selector` ne matche pas les labels du template, l'API **rejette** le ReplicaSet → source d'erreur classique.
 
 **Services** : `spec.selector` matche les labels des Pods → le Service route le trafic vers **tous** les Pods satisfaisant le selector.
 
@@ -109,7 +109,7 @@ Structure similaire, usage opposé : les **annotations** stockent des infos **no
 | --------- | ------------------------ | ------- |
 | Pod | Identifier app, rôle, env | `kubectl get pods -l app=app1` |
 | ReplicaSet / Deployment | Selectors pour gérer les Pods ; le template reçoit les labels | `kubectl describe rs simple-webapp` |
-| Service | Sélectionne les Pods à router | `kubectl get svc -l app=app1` |
+| Service | Sélectionne les Pods à router (`spec.selector`) | `kubectl describe svc <service>` |
 | Namespace / Node | Étiquetables pour organisation et scheduling | `kubectl label node node01 size=large` |
 
 ### Mises à jour par rapport à la documentation officielle
@@ -123,7 +123,7 @@ Structure similaire, usage opposé : les **annotations** stockent des infos **no
   ```
   En CLI : `kubectl get pods -l 'environment in (prod,staging)'`, `-l '!tier'` (DoesNotExist).
 - **Labels recommandés (`app.kubernetes.io/...`)** : la doc définit un jeu de labels **standardisés** pour l'interopérabilité des outils : `app.kubernetes.io/name`, `instance`, `version`, `component`, `part-of`, `managed-by`. Les adopter aide Helm, les dashboards et les outils tiers à comprendre tes ressources.
-- **Selectors immuables** : le `spec.selector` d'un ReplicaSet, d'un Deployment ou d'un Service **ne peut pas être modifié** après création (il faut recréer l'objet). À savoir avant de « corriger » un selector.
+- **Selectors immuables** : en `apps/v1`, le `spec.selector` d'un ReplicaSet, d'un Deployment, d'un DaemonSet ou d'un StatefulSet **ne peut pas être modifié** après création (il faut recréer l'objet). Celui d'un **Service**, en revanche, est **modifiable**.
 - **Gérer les labels à la volée** : `kubectl label pod simple-webapp tier=frontend` (ajouter/modifier) ; `kubectl label pod simple-webapp tier-` (le **`-`** final supprime le label). Voir les labels avec `kubectl get pods --show-labels`.
 - **Labels de nœuds et scheduling** : les labels de nœuds (`kubectl label node …`) sont la base de **`nodeSelector`** et de la **node affinity** — le lien direct entre ce chapitre et le scheduling. Kubernetes pose aussi des labels standards sur les nœuds (`kubernetes.io/hostname`, `topology.kubernetes.io/zone`, `node.kubernetes.io/instance-type`…).
 - **Field selectors** : complémentaires aux label selectors, ils filtrent sur des **champs** (non des labels), ex. `kubectl get pods --field-selector status.phase=Running` ou `spec.nodeName=node01`.
@@ -131,11 +131,11 @@ Structure similaire, usage opposé : les **annotations** stockent des infos **no
 ### À retenir
 
 - **Label = identifier/sélectionner** ; **annotation = décrire** (jamais pour la sélection).
-- **Règle d'or des controllers** : `spec.selector` **doit matcher** `spec.template.metadata.labels`, sinon les Pods ne sont pas gérés.
+- **Règle d'or des controllers** : `spec.selector` **doit matcher** `spec.template.metadata.labels`, sinon l'API rejette l'objet.
 - **3 emplacements de labels dans un RS** : sur le RS (`metadata.labels`), sur les Pods créés (`template.metadata.labels`), et le `selector` (quels Pods gérer).
 - Filtrer : `-l key=value`, plusieurs = **ET** (`-l a=1,b=2`).
 - Contraintes : valeurs ≤ 63 car. ; clés avec préfixe DNS optionnel ≤ 253 car.
-- **Nouveautés vs leçon** : selectors **set-based** (`In/NotIn/Exists/DoesNotExist`) ; **labels recommandés** `app.kubernetes.io/*` ; **selectors immuables** après création ; `kubectl label … key-` pour supprimer, `--show-labels` ; **field selectors** pour filtrer sur des champs ; labels de nœuds → base de `nodeSelector`/affinity.
+- **Nouveautés vs leçon** : selectors **set-based** (`In/NotIn/Exists/DoesNotExist`) ; **labels recommandés** `app.kubernetes.io/*` ; **selectors immuables** après création pour les workloads `apps/v1` (mais pas pour les Services) ; `kubectl label … key-` pour supprimer, `--show-labels` ; **field selectors** pour filtrer sur des champs ; labels de nœuds → base de `nodeSelector`/affinity.
 
 ### Liens utiles
 

@@ -12,7 +12,7 @@
 
 - **Monitoring/métriques par nœud** : Prometheus node-exporter, agents Datadog.
 - **Collecte de logs** : Fluentd, Fluent Bit.
-- **Agents réseau / plugins CNI** : Calico, Weave Net.
+- **Agents réseau / plugins CNI** : Calico, Cilium.
 - **kube-proxy** (souvent déployé en DaemonSet).
 
 | Cas | Pourquoi un DaemonSet |
@@ -45,7 +45,7 @@ spec:
         image: monitoring-agent:latest
 ```
 
-> `spec.selector.matchLabels` doit **correspondre exactement** à `spec.template.metadata.labels`, sinon le controller ne gère pas les Pods (même règle que ReplicaSet/Deployment).
+> `spec.selector.matchLabels` doit **correspondre** aux labels de `spec.template.metadata.labels`, sinon l'API **rejette** le DaemonSet (même règle que ReplicaSet/Deployment).
 
 #### Créer et gérer
 
@@ -73,7 +73,7 @@ Ensuite on transforme le manifest en un manifest daemonset :
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Tolerations automatiques** : le controller ajoute d'office aux Pods de DaemonSet des tolerations pour les taints de nœud (`node.kubernetes.io/not-ready`, `unreachable`, `disk-pressure`, `memory-pressure`, `pid-pressure`, `unschedulable`, et `node-role.kubernetes.io/control-plane` dans bien des cas) → c'est pourquoi un DaemonSet comme kube-proxy tourne **aussi sur les nœuds control-plane** et sur des nœuds sous pression. Point clé souvent testé.
+- **Tolerations automatiques** : le controller ajoute d'office aux Pods de DaemonSet des tolerations pour les taints de nœud (`node.kubernetes.io/not-ready`, `unreachable`, `disk-pressure`, `memory-pressure`, `pid-pressure`, `unschedulable`, plus `network-unavailable` pour les Pods en `hostNetwork`) → ses Pods tournent aussi sur des nœuds *cordonnés* ou sous pression. La toleration du taint **`node-role.kubernetes.io/control-plane:NoSchedule` n'est pas ajoutée** : il faut la déclarer dans le template pour couvrir les nœuds control-plane (kube-proxy déclare la sienne dans son manifeste). Point clé souvent testé.
 - **Stratégies de mise à jour** : `spec.updateStrategy` accepte **`RollingUpdate`** (défaut, avec `maxUnavailable` et, plus récemment, `maxSurge`) et **`OnDelete`** (les Pods ne sont remplacés que lorsqu'on les supprime manuellement). Équivalent du rollout des Deployments, adapté au « un par nœud ».
 - **Cibler un sous-ensemble = `spec.template.spec.nodeSelector` / nodeAffinity** : par ex. `nodeSelector: {gpu: "true"}` pour ne déployer l'agent que sur les nœuds GPU. Sans sélecteur, le DaemonSet vise **tous** les nœuds éligibles.
 - **Pas de `replicas`** : un DaemonSet n'a **pas** de champ `replicas` — le nombre de Pods = nombre de nœuds éligibles, géré automatiquement. Erreur classique de débutant.
@@ -84,9 +84,9 @@ Ensuite on transforme le manifest en un manifest daemonset :
 - **DaemonSet = un Pod par nœud** (couverture), là où Deployment/ReplicaSet gèrent un **nombre** de réplicas. **Pas de champ `replicas`.**
 - Idéal pour les **agents node-local** : monitoring, logs, CNI, kube-proxy.
 - **Auto-scaling par les nœuds** : +1 nœud → +1 Pod ; −1 nœud → −1 Pod.
-- **Règle d'or** : `selector` = labels du template (sinon Pods non gérés).
+- **Règle d'or** : `selector` = labels du template (sinon rejet par l'API).
 - **Depuis v1.12**, les Pods passent par le **scheduler** (node affinity + tolerations), plus de `nodeName` codé en dur.
-- **Nouveautés vs leçon** : **tolerations auto** (tourne sur control-plane et nœuds sous pression) ; `updateStrategy` **RollingUpdate** (maxUnavailable/maxSurge) **ou OnDelete** ; cibler un sous-ensemble via `nodeSelector`/affinity ; `rollout undo` possible ; kube-proxy parfois **remplacé** (Cilium) sur clusters récents.
+- **Nouveautés vs leçon** : **tolerations auto** (nœuds sous pression ou *cordonnés*), mais toleration control-plane **à déclarer soi-même** ; `updateStrategy` **RollingUpdate** (maxUnavailable/maxSurge) **ou OnDelete** ; cibler un sous-ensemble via `nodeSelector`/affinity ; `rollout undo` possible ; kube-proxy parfois **remplacé** (Cilium) sur clusters récents.
 
 ### Liens utiles
 

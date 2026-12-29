@@ -4,23 +4,23 @@
 
 ### Le réseau des pods dans Kubernetes
 
-Kubernetes déploie une solution de **pod networking** qui crée un **réseau virtuel interne** couvrant tous les nœuds et connectant tous les pods entre eux.
+Kubernetes s'appuie sur un **plugin réseau (CNI)**, à installer dans le cluster, qui fournit un **réseau de pods** couvrant tous les nœuds et connectant tous les pods entre eux.
 
 **Le problème des IP de pods** : une application web sur un nœud peut joindre une base de données sur un autre nœud via son **IP de pod**… mais ces IP sont **éphémères** et peuvent changer.
 
 **La solution : le Service.** En exposant la base via un Service (ex. nommé « DB »), l'application web garde une **connexion stable** sans dépendre des IP fluctuantes. Chaque Service reçoit une **IP stable**, et le trafic qui lui est destiné est **automatiquement redirigé** vers le bon pod backend.
 
-> Un **Service** est une **entité virtuelle** : il ne correspond à **aucun conteneur ni interface réseau**. C'est un **endpoint persistant** en mémoire du cluster qui donne un accès stable aux pods sous-jacents.
+> Un **Service** est une **entité virtuelle** : il ne correspond à **aucun conteneur ni interface réseau**. C'est un **objet de l'API** (stocké dans etcd) qui définit un point d'accès stable aux pods sous-jacents.
 
 ### Comment fonctionne Kube Proxy
 
 Kube Proxy est un **processus léger** qui tourne sur **chaque nœud** du cluster. Sa fonction clé :
-- **Surveiller** la création des Services,
+- **Surveiller** les Services et les EndpointSlices,
 - **Configurer les règles réseau** qui redirigent le trafic vers les pods correspondants.
 
 Méthode courante : les **règles iptables**.
 
-**Exemple** : si un Service reçoit l'IP `10.96.0.12`, Kube Proxy configure les iptables de chaque nœud pour que **tout trafic vers cette IP** soit **transféré vers l'IP réelle du pod** (ex. `10.32.0.15`). Cette redirection rend les Services **transparents** dans tout le cluster, quel que soit le nœud émetteur.
+**Exemple** : si un Service reçoit l'IP `10.96.0.12`, Kube Proxy configure les iptables de chaque nœud pour que **le trafic vers cette IP, sur les ports du Service**, soit **transféré vers l'IP réelle du pod** (ex. `10.32.0.15`). Cette redirection rend les Services **transparents** dans tout le cluster, quel que soit le nœud émetteur.
 
 ### Installation de Kube Proxy
 
@@ -31,7 +31,7 @@ Méthode courante : les **règles iptables**.
 
 Exemple de configuration de service :
 ```bash
-wget https://dl.k8s.io/v1.34.12/bin/linux/amd64/kube-proxy
+wget https://dl.k8s.io/v1.37.4/bin/linux/amd64/kube-proxy
 
 # kube-proxy.service
 ExecStart=/usr/local/bin/kube-proxy \
@@ -64,12 +64,12 @@ ps -aux | grep kube-proxy
 - **kube-proxy ne « proxifie » plus le trafic** : il observe les **Services** et les **EndpointSlices** via l'API Server, programme le noyau (iptables/nftables/IPVS), puis sort du chemin des données.
 - **Configuration par fichier** : la plupart des flags (`--proxy-mode`, `--cluster-cidr`…) sont à remplacer par le fichier `--config` (`KubeProxyConfiguration`, API `kubeproxy.config.k8s.io/v1alpha1`).
 - **kube-proxy est optionnel** : certains CNI (ex. Cilium avec eBPF) le remplacent entièrement ; kubeadm permet alors de sauter son installation (`--skip-phases=addon/kube-proxy`).
-- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
+- **Version des binaires** : les exemples utilisent la **v1.37.4**. La branche 1.37 est maintenue jusqu'au 28 octobre 2027 ; les versions supportées sont listées sur https://kubernetes.io/releases/.
 
 ### À retenir
 
 - **Service = IP stable ; Pod = IP éphémère.** Kube Proxy fait le lien entre les deux.
-- Un **Service** est une abstraction virtuelle (endpoint persistant), **pas** un conteneur ni une interface réseau.
+- Un **Service** est une abstraction virtuelle (point d'accès stable), **pas** un conteneur ni une interface réseau.
 - **Kube Proxy tourne sur chaque nœud** : il observe les Services et programme les **règles réseau** (**iptables** par défaut, **nftables** recommandé, **IPVS** déprécié) pour rediriger `IP de Service → IP de pod`.
 - Avec **kubeadm**, il est déployé en **DaemonSet** dans `kube-system` → un pod par nœud, garanti.
 - Vérification : `kubectl get pods -n kube-system` et `kubectl get daemonset -n kube-system`.

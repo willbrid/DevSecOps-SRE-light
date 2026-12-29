@@ -6,8 +6,8 @@
 
 Quand on exécute une commande comme `kubectl get nodes`, l'outil envoie une requête à l'**API Server**. Celui-ci :
 1. **Authentifie** l'utilisateur,
-2. **Valide** la requête,
-3. **Récupère** les données depuis le cluster **etcd**,
+2. Vérifie qu'il est **autorisé** à effectuer l'action (ex. RBAC),
+3. **Récupère** les données d'**etcd** (directement ou via son cache),
 4. **Répond** avec l'information demandée.
 
 C'est le **seul composant** qui interagit directement avec etcd ; tous les autres passent par lui.
@@ -15,18 +15,19 @@ C'est le **seul composant** qui interagit directement avec etcd ; tous les autre
 ### Cycle de vie d'une requête (création d'un pod)
 
 Lorsqu'une requête `POST` directe est faite à l'API pour créer un pod, l'API Server :
-1. **Authentifie et valide** la requête.
-2. **Construit l'objet pod** (d'abord **sans nœud assigné**) et met à jour **etcd**.
-3. **Notifie** le demandeur que le pod est créé.
+1. **Authentifie** et **autorise** la requête.
+2. La soumet aux **admission controllers** et **valide** l'objet.
+3. **Enregistre l'objet pod** (d'abord **sans nœud assigné**) dans **etcd**.
+4. **Répond** au demandeur que le pod est créé.
 
 Suite des opérations (coordination des composants) :
 - Le **Scheduler** surveille en continu l'API Server pour détecter les pods **sans nœud**. Il choisit un nœud approprié et en informe l'API Server.
-- L'**API Server** met à jour **etcd** avec cette assignation, puis transmet l'info au **Kubelet** du nœud de travail.
-- Le **Kubelet** déploie le pod via le **container runtime**, puis **remonte le statut** du pod à l'API Server, qui **synchronise** avec etcd.
+- L'**API Server** met à jour **etcd** avec cette assignation.
+- Le **Kubelet** du nœud choisi, qui surveille (*watch*) l'API Server, détecte le pod qui lui est assigné. Il déploie le pod via le **container runtime**, puis **remonte le statut** du pod à l'API Server, qui **synchronise** avec etcd.
 
 > Au cœur de toutes ces opérations, l'API Server garantit une communication **sécurisée et validée** entre les composants du cluster.
 
-Les **6 étapes** clés : *Authenticate User → Validate Request → Retrieve Data → Update ETCD → Scheduler → Kubelet*.
+Les étapes clés : *Authentification → Autorisation → Admission et validation → Écriture dans etcd → Scheduler → Kubelet*.
 
 ### Déploiement et installation
 
@@ -37,34 +38,34 @@ Les **6 étapes** clés : *Authenticate User → Validate Request → Retrieve D
 
 Le kube-apiserver se lance avec de nombreux paramètres. Options importantes à connaître :
 
-Par exemple pour kubernetes v1.34.12
+Par exemple pour kubernetes v1.37.4
 
 ```
-wget https://dl.k8s.io/v1.34.12/bin/linux/amd64/kube-apiserver
+wget https://dl.k8s.io/v1.37.4/bin/linux/amd64/kube-apiserver
 
 # kube-apiserver.service
-ExecStart=/usr/local/bin/kube-apiserver \\
-  --advertise-address=${INTERNAL_IP} \\
-  --allow-privileged=true \\
-  --authorization-mode=Node,RBAC \\
-  --bind-address=0.0.0.0 \\
-  --client-ca-file=/var/lib/kubernetes/ca.pem \\
-  --enable-admission-plugins=NamespaceLifecycle,NodeRestriction,LimitRanger,ServiceAccount,DefaultStorageClass,ResourceQuota \\
-  --etcd-cafile=/var/lib/kubernetes/ca.pem \\
-  --etcd-certfile=/var/lib/kubernetes/kubernetes.pem \\
-  --etcd-keyfile=/var/lib/kubernetes/kubernetes-key.pem \\
-  --etcd-servers=https://127.0.0.1:2379 \\
-  --event-ttl=1h \\
-  --encryption-provider-config=/var/lib/kubernetes/encryption-config.yaml \\
-  --kubelet-certificate-authority=/var/lib/kubernetes/ca.pem \\
-  --kubelet-client-certificate=/var/lib/kubernetes/kubernetes.pem \\
-  --kubelet-client-key=/var/lib/kubernetes/kubernetes-key.pem \\
-  --runtime-config=api/all \\
-  --service-account-key-file=/var/lib/kubernetes/service-account.pem \\
-  --service-account-signing-key-file=/var/lib/kubernetes/service-account-key.pem \\
-  --service-account-issuer=https://${INTERNAL_IP}:6443 \\
-  --service-cluster-ip-range=10.32.0.0/24 \\
-  --service-node-port-range=30000-32767 \\
+ExecStart=/usr/local/bin/kube-apiserver \
+  --advertise-address=${INTERNAL_IP} \
+  --allow-privileged=true \
+  --authorization-mode=Node,RBAC \
+  --bind-address=0.0.0.0 \
+  --client-ca-file=/var/lib/kubernetes/ca.pem \
+  --enable-admission-plugins=NamespaceLifecycle,NodeRestriction,LimitRanger,ServiceAccount,DefaultStorageClass,ResourceQuota \
+  --etcd-cafile=/var/lib/kubernetes/ca.pem \
+  --etcd-certfile=/var/lib/kubernetes/kubernetes.pem \
+  --etcd-keyfile=/var/lib/kubernetes/kubernetes-key.pem \
+  --etcd-servers=https://127.0.0.1:2379 \
+  --event-ttl=1h \
+  --encryption-provider-config=/var/lib/kubernetes/encryption-config.yaml \
+  --kubelet-certificate-authority=/var/lib/kubernetes/ca.pem \
+  --kubelet-client-certificate=/var/lib/kubernetes/kubernetes.pem \
+  --kubelet-client-key=/var/lib/kubernetes/kubernetes-key.pem \
+  --runtime-config=api/all=true \
+  --service-account-key-file=/var/lib/kubernetes/service-account.pem \
+  --service-account-signing-key-file=/var/lib/kubernetes/service-account-key.pem \
+  --service-account-issuer=https://${INTERNAL_IP}:6443 \
+  --service-cluster-ip-range=10.32.0.0/24 \
+  --service-node-port-range=30000-32767 \
   --v=2
 ```
 
@@ -81,11 +82,11 @@ ExecStart=/usr/local/bin/kube-apiserver \\
 | `--etcd-keyfile=/var/lib/kubernetes/kubernetes-key.pem` | Clé privée associée au certificat client etcd. |
 | `--etcd-servers=https://127.0.0.1:2379` | URL(s) des serveurs **etcd** à contacter. |
 | `--event-ttl=1h` | Durée de rétention des **Events** avant purge. |
-| `--encryption-provider-config=/var/lib/kubernetes/encryption-config.yaml` | Fichier de configuration du **chiffrement des secrets au repos** dans etcd. |
+| `--encryption-provider-config=/var/lib/kubernetes/encryption-config.yaml` | Fichier de configuration du **chiffrement au repos** des ressources choisies (ex. Secrets) dans etcd. |
 | `--kubelet-certificate-authority=/var/lib/kubernetes/ca.pem` | CA pour **vérifier le certificat des Kubelets** (connexion API Server → Kubelet). |
 | `--kubelet-client-certificate=/var/lib/kubernetes/kubernetes.pem` | Certificat client présenté par l'API Server **au Kubelet**. |
 | `--kubelet-client-key=/var/lib/kubernetes/kubernetes-key.pem` | Clé privée associée au certificat client Kubelet. |
-| `--runtime-config=api/all` | Active/désactive des **groupes d'API** (ici : toutes les API). |
+| `--runtime-config=api/all=true` | Active/désactive des **versions d'API** intégrées (ici : toutes, y compris alpha et bêta). |
 | `--service-account-key-file=/var/lib/kubernetes/service-account.pem` | Clé **publique** servant à **vérifier** les tokens de ServiceAccount. |
 | `--service-account-signing-key-file=/var/lib/kubernetes/service-account-key.pem` | Clé **privée** servant à **signer** les tokens de ServiceAccount. **(Obligatoire)** |
 | `--service-account-issuer=https://${INTERNAL_IP}:6443` | **Émetteur (issuer)** inscrit dans les tokens de ServiceAccount ; URL de découverte OIDC. **(Obligatoire)** |
@@ -97,12 +98,12 @@ ExecStart=/usr/local/bin/kube-apiserver \\
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Étape d'admission oubliée** : entre la validation et l'écriture dans etcd, chaque requête d'écriture traverse les **admission controllers** (*mutating* puis *validating*), y compris les webhooks et les **ValidatingAdmissionPolicy** (CEL, GA en v1.30). Le pipeline réel est : *Authentification → Autorisation → Admission (mutation) → Validation du schéma → Admission (validation) → etcd*.
-- **Modèle « watch »** : l'API Server ne « transmet » pas activement l'information au Kubelet ou au Scheduler. Ce sont ces composants qui **surveillent** (*watch*) l'API Server et réagissent aux changements.
+- **Étape d'admission** : après l'autorisation et avant l'écriture dans etcd, chaque requête d'écriture traverse les **admission controllers** (*mutating* puis *validating*), y compris les webhooks et les **ValidatingAdmissionPolicy** (CEL, GA en v1.30). Le pipeline est : *Authentification → Autorisation → Admission (mutation) → Validation du schéma → Admission (validation) → etcd*.
+- **Modèle « watch »** : le Kubelet, le Scheduler et les contrôleurs **surveillent** (*watch*) l'API Server et réagissent aux changements.
 - **`--authorization-config`** (configuration d'autorisation structurée, GA en v1.32) : fichier de configuration qui permet de chaîner plusieurs autorisateurs et webhooks. Il est **mutuellement exclusif** avec `--authorization-mode`, qui reste supporté.
 - **Plugins d'admission activés par défaut** : la plupart de ceux cités (`NamespaceLifecycle`, `LimitRanger`, `ServiceAccount`, `DefaultStorageClass`, `ResourceQuota`…) sont **déjà activés par défaut** ; `--enable-admission-plugins` sert surtout à en **ajouter** (ex. `NodeRestriction`, que kubeadm active).
 - **Plugin `PodSecurityPolicy` supprimé** (v1.25) : il est remplacé par l'admission **Pod Security** (labels `pod-security.kubernetes.io/*` sur les namespaces).
-- **Version des binaires** : l'exemple utilise la v1.34.12, qui n'est plus maintenue (fin de vie fin octobre 2026). Pour une installation réelle, choisir une version supportée (**1.36, 1.37 ou 1.38**) sur https://kubernetes.io/releases/.
+- **Version des binaires** : les exemples utilisent la **v1.37.4**. La branche 1.37 est maintenue jusqu'au 28 octobre 2027 ; les versions supportées sont listées sur https://kubernetes.io/releases/.
 
 ### Vérifier le déploiement
 
@@ -112,13 +113,15 @@ kubectl get pods -n kube-system
 # ... kube-apiserver-master   1/1   Running ...
 ```
 
-Trois façons d'inspecter la configuration active :
-1. Le **manifeste du pod** (setup non-kubeadm : options listées sous `command:`).
-2. Le **fichier de service systemd** sur le nœud maître :
+Façons d'inspecter la configuration active :
+1. **Avec kubeadm** : le **manifeste du static pod** sur le nœud du plan de contrôle (options listées sous `command:`) :
+```bash
+cat /etc/kubernetes/manifests/kube-apiserver.yaml
+```
+2. **Sans kubeadm** : le **fichier de service systemd** :
 ```bash
 cat /etc/systemd/system/kube-apiserver.service
 ```
-3. Les options de commande directement dans la définition du pod.
 
 Vérifier le processus et ses options actives :
 ```bash
@@ -130,15 +133,15 @@ ps -aux | grep kube-apiserver
 | Composant | Rôle | Exemple d'action |
 | --------- | ---- | ---------------- |
 | **kubectl** | Outil CLI pour envoyer des requêtes à l'API | `kubectl get nodes` |
-| **Kube API Server** | Composant central : traite, authentifie et valide les requêtes | Traite les requêtes API et interagit avec etcd |
+| **Kube API Server** | Composant central : authentifie, autorise, valide et traite les requêtes | Traite les requêtes API et interagit avec etcd |
 | **Scheduler** | Surveille l'API Server pour les pods non assignés et les attribue à un nœud | Assigne automatiquement un nœud aux nouveaux pods |
-| **Kubelet** | Sur les worker nodes : gère le cycle de vie des pods et remonte le statut | Interagit avec le container runtime pour déployer les images |
+| **Kubelet** | Sur chaque nœud : gère le cycle de vie des pods et remonte le statut | Interagit avec le container runtime pour déployer les images |
 | **etcd** | Magasin clé-valeur distribué : sauvegarde la configuration du cluster | Stocke toutes les données d'état du cluster |
 
 ### À retenir
 
 - Le **Kube API Server** = **point d'entrée unique** et **cœur** du plan de contrôle ; **seul** à écrire/lire directement dans **etcd**.
-- **Rôles** : authentification, validation, accès aux données (etcd), et **coordination** entre Scheduler et Kubelet.
+- **Rôles** : authentification, autorisation, admission, validation, accès aux données (etcd), et point d'échange entre Scheduler, contrôleurs et Kubelet.
 - **Point clé du cycle de vie** : un pod est d'abord créé **sans nœud** dans etcd ; c'est le **Scheduler** qui l'assigne ensuite, puis le **Kubelet** qui le déploie.
 - **Modes d'inspection** selon le type de cluster : **pod** dans `kube-system` (kubeadm) ou **service systemd** (`/etc/systemd/system/kube-apiserver.service`) en manuel.
 - Les options `--etcd-*` (connexion à etcd) et `--authorization-mode` (Node, RBAC) sont particulièrement importantes pour l'examen.

@@ -9,11 +9,11 @@
 - Chaque **colonne** = un détail (nom, âge…).
 - **Limite** : pour ajouter une info (salaire, note…), il faut **ajouter une colonne** qui ne s'applique pas forcément à toutes les lignes → rigidité.
 
-**Magasin clé-valeur** : les données sont organisées en **documents/fichiers indépendants**, chacun contenant toutes les infos d'une entité → structures **flexibles et dynamiques**.
-- Un employé peut avoir un document avec un salaire.
-- Un étudiant peut avoir un document avec une note.
+**Magasin clé-valeur** : chaque **clé** unique est associée à une **valeur**, sans schéma imposé → structures **flexibles et dynamiques**.
+- La valeur associée à un employé peut contenir un salaire.
+- La valeur associée à un étudiant peut contenir une note.
 
-Pour les transactions complexes, on utilise des formats structurés comme **JSON ou YAML** :
+Pour des données structurées, la valeur peut être sérialisée dans un format comme **JSON ou YAML** :
 ```json
 {
   "name": "John Doe",
@@ -25,7 +25,7 @@ Pour les transactions complexes, on utilise des formats structurés comme **JSON
 
 ### Installation et démarrage d'etcd
 
-Étapes : télécharger le **binaire** adapté à l'OS depuis la page *GitHub releases*, extraire l'archive, puis exécuter etcd. Par défaut, **etcd écoute sur le port `2379`**, et l'on utilise le client **`etcdctl`** pour stocker et récupérer des paires clé-valeur.
+Étapes : télécharger le **binaire** adapté à l'OS depuis la page *GitHub releases*, extraire l'archive, puis exécuter etcd. Par défaut, **etcd écoute les clients sur le port `2379`**, et l'on utilise le client **`etcdctl`** pour stocker et récupérer des paires clé-valeur.
 
 Téléchargement :
 ```bash
@@ -51,13 +51,13 @@ Lancé sans argument, `./etcdctl` affiche la liste des commandes disponibles (`g
 
 > **Historique des versions** (utile pour comprendre les différences de commandes) :
 > - **v0.1** — août 2013
-> - **v2.0** — février 2015 → introduction de l'algorithme de consensus **Raft**
-> - **v3.0** — janvier 2017 → optimisations
-> - **Incubation à la CNCF** — novembre 2018
+> - **v2.0** — janvier 2015
+> - **v3.0** — juin 2016 → nouvelle **API v3** (gRPC)
+> - **Incubation à la CNCF** — décembre 2018
 
 ### Transition de l'API v2 vers v3 pour les versions etcd < v3.6
 
-Un changement **critique** entre les versions est l'**API utilisée par etcdctl**. Les anciennes installations peuvent utiliser l'**API v2** par défaut, les récentes l'**API v3**.
+Un changement **critique** entre les versions est l'**API utilisée par etcdctl**. `etcdctl` utilise l'**API v2** par défaut jusqu'à la v3.3, et l'**API v3** à partir de la v3.4.
 
 Vérifier la version :
 ```bash
@@ -95,21 +95,21 @@ export ETCDCTL_API=3
 - **Suppression de l'API v2** : etcd **v3.5 est la dernière version** qui supporte l'API v2. En v3.6, le flag `--enable-v2` a été **supprimé** et le *v2store* ne peut plus être activé.
 - **`ETCDCTL_API=3` n'est plus nécessaire** : l'API v3 est la valeur **par défaut** d'etcdctl depuis la **v3.4**. La variable reste utile seulement sur les anciennes installations (≤ v3.3, encore présentes dans certains environnements de lab ou d'examen), d'où la section sur la transition v2 → v3.
 - **Commande `set`** : elle n'existe qu'en API v2 et n'est donc plus disponible avec un etcd ≥ v3.6.
-- **Statut CNCF** : etcd est un projet **gradué** (*graduated*) de la CNCF depuis **novembre 2020** (incubé en novembre 2018).
-- **etcdutl** : depuis la v3.5, les opérations **hors ligne** (restauration de snapshot, défragmentation hors ligne, statut d'un snapshot) passent par **`etcdutl`**. Dans etcdctl, `snapshot restore` et `snapshot status` sont dépréciés au profit d'`etcdutl snapshot restore|status`.
+- **Statut CNCF** : etcd est un projet **gradué** (*graduated*) de la CNCF depuis **novembre 2020** (incubé en décembre 2018).
+- **etcdutl** : depuis la v3.5, les opérations **hors ligne** (restauration de snapshot, défragmentation hors ligne, statut d'un snapshot) passent par **`etcdutl`**. Dans etcdctl, `snapshot restore` et `snapshot status` sont dépréciés depuis la v3.5 et **supprimés en v3.6** : utiliser `etcdutl snapshot restore|status`.
 - **Versions** : les branches maintenues sont v3.5, v3.6 et v3.7 (ex. v3.7.2, v3.6.15, v3.5.34 en septembre 2026).
 
 ### À retenir
 
 - **etcd** = magasin clé-valeur **distribué, fiable, simple et rapide** ; cœur du stockage d'état dans Kubernetes.
-- **Clé-valeur vs relationnel** : documents indépendants et flexibles vs tables rigides à colonnes fixes.
+- **Clé-valeur vs relationnel** : valeurs indépendantes et sans schéma imposé vs tables rigides à colonnes fixes.
 - Port par défaut : **`2379`** ; client en ligne de commande : **`etcdctl`**.
-- **Raft** = algorithme de consensus introduit en v2.0 (essentiel pour la haute disponibilité, détaillé plus loin dans le cours).
+- **Raft** = algorithme de consensus d'etcd (essentiel pour la haute disponibilité, détaillé plus loin dans le cours).
 - **Piège d'examen** — commande selon l'API :
   - API **v2** → `set` pour écrire
   - API **v3** → `put` pour écrire (et `get` pour lire dans les deux)
 - Sur une ancienne installation (etcdctl ≤ v3.3), **vérifier/fixer** `ETCDCTL_API=3` avant de manipuler etcd ; depuis la v3.4, l'API v3 est utilisée par défaut.
-- etcd est un projet **CNCF** (incubé en novembre 2018, gradué en novembre 2020).
+- etcd est un projet **CNCF** (incubé en décembre 2018, gradué en novembre 2020).
 
 ### Liens utiles
 

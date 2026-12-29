@@ -10,13 +10,13 @@ Quand plusieurs pods et nœuds sont en jeu, le scheduler évalue chaque pod via 
 
 #### 1. Phase de filtrage (Filtering)
 
-Le scheduler **élimine les nœuds** qui ne satisfont pas les besoins en ressources du pod. Exemple : les nœuds manquant de **CPU ou de mémoire** sont immédiatement exclus.
+Le scheduler **élimine les nœuds** qui ne satisfont pas les exigences du pod : **CPU ou mémoire** insuffisants par rapport aux *requests*, taints non tolérés, `nodeSelector` ou affinité non satisfaits, etc.
 
 → Il ne reste que les **nœuds candidats** capables d'accueillir le pod.
 
 #### 2. Phase de classement (Ranking)
 
-Parmi les nœuds restants, le scheduler fait appel à des **plugins de scoring** qui attribuent chacun un **score de 0 à 100** à chaque nœud (scores pondérés puis additionnés), puis choisit le meilleur.
+Parmi les nœuds restants, le scheduler fait appel à des **plugins de scoring** qui attribuent chacun un **score de 0 à 100** à chaque nœud (scores pondérés puis additionnés), puis choisit le meilleur (au hasard en cas d'égalité).
 
 Exemple : si placer le pod sur un nœud y laisse **6 CPU libres** (4 de plus qu'un nœud alternatif), ce nœud obtient un **score plus élevé** et est sélectionné.
 
@@ -27,14 +27,13 @@ Exemple : si placer le pod sur un nœud y laisse **6 CPU libres** (4 de plus qu'
 Télécharger le binaire depuis la page des releases, l'extraire, puis le lancer comme **service** en pointant vers son fichier de configuration :
 
 ```bash
-wget https://dl.k8s.io/v1.34.12/bin/linux/amd64/kube-scheduler
+wget https://dl.k8s.io/v1.37.4/bin/linux/amd64/kube-scheduler
 
 # File: kube-scheduler.service
 ExecStart=/usr/local/bin/kube-scheduler \
   --bind-address=127.0.0.1 \
   --authentication-kubeconfig=/etc/kubernetes/scheduler.conf \
   --authorization-kubeconfig=/etc/kubernetes/scheduler.conf \
-  --kubeconfig=/etc/kubernetes/scheduler.conf \
   --leader-elect=true \
   --config=/etc/kubernetes/config/kube-scheduler.yaml \
   --v=2
@@ -56,7 +55,7 @@ ps -aux | grep kube-scheduler
 | `--bind-address=127.0.0.1` | Adresse d'écoute du **port sécurisé** (`10259` par défaut) pour les endpoints HTTPS (métriques, santé). Ici limité à la **loopback** (accès local uniquement). Remplace l'ancien `--address` (supprimé). |
 | `--authentication-kubeconfig=/etc/kubernetes/scheduler.conf` | Kubeconfig utilisé pour **déléguer l'authentification** des requêtes entrantes à l'API Server (protège le port sécurisé, ex. `/metrics`). |
 | `--authorization-kubeconfig=/etc/kubernetes/scheduler.conf` | Kubeconfig utilisé pour **déléguer l'autorisation** des requêtes entrantes à l'API Server (via SubjectAccessReview). |
-| `--kubeconfig=/etc/kubernetes/scheduler.conf` | Kubeconfig indiquant comment le scheduler **se connecte à l'API Server** (son identité en tant que client). |
+| `--kubeconfig=/etc/kubernetes/scheduler.conf` | Kubeconfig indiquant comment le scheduler **se connecte à l'API Server** (cas de kubeadm). Flag déprécié et **ignoré si `--config` est fourni** : le chemin se définit alors dans le champ `clientConnection.kubeconfig` du fichier. |
 | `--leader-elect=true` | Active l'**élection de leader** : en HA multi-masters, une seule instance de scheduler est active à la fois. |
 | `--config=/etc/kubernetes/config/kube-scheduler.yaml` | Fichier de configuration **KubeSchedulerConfiguration** (profils de scheduling, plugins, plugins d'extension…). C'est la **méthode moderne** de configuration, préférée aux flags individuels. |
 | `--v=2` | **Niveau de verbosité** des logs. |
@@ -68,14 +67,14 @@ ps -aux | grep kube-scheduler
 - **Stratégie de score par défaut** : le plugin `NodeResourcesFit` utilise la stratégie **`LeastAllocated`** (favorise les nœuds les moins chargés, comme dans l'exemple des 6 CPU libres) ; `MostAllocated` et `RequestedToCapacityRatio` sont configurables.
 - **`KubeSchedulerConfiguration`** : l'API stable est **`kubescheduler.config.k8s.io/v1`** (les versions `v1beta2`/`v1beta3` ont été supprimées). Plusieurs **profils** (`schedulerName`) peuvent tourner dans un même processus, souvent à la place d'un second scheduler.
 - **Scheduling gates** (GA en v1.30) : `spec.schedulingGates` permet de bloquer la planification d'un pod tant que des conditions externes ne sont pas remplies.
-- **Workload-aware scheduling** (planification groupée d'un ensemble de pods) : **bêta en v1.38**.
-- **Version des binaires** : l'exemple v1.34.12 n'est plus maintenu ; utiliser une version supportée (1.36, 1.37 ou 1.38).
+- **Workload-aware scheduling** (planification groupée d'un ensemble de pods) : **bêta depuis la v1.37**, **désactivée par défaut** (feature gate `GenericWorkload`).
+- **Version des binaires** : les exemples utilisent la **v1.37.4**. La branche 1.37 est maintenue jusqu'au 28 octobre 2027 ; les versions supportées sont listées sur https://kubernetes.io/releases/.
 
 ### À retenir
 
 - **Scheduler = décision, Kubelet = exécution** : le scheduler choisit le nœud, il ne crée jamais le pod lui-même.
 - **Deux phases** à mémoriser :
-  1. **Filtering** → écarte les nœuds inadaptés (ressources insuffisantes).
+  1. **Filtering** → écarte les nœuds inadaptés (ressources insuffisantes, taints, affinité…).
   2. **Ranking** (*Scoring*) → note les nœuds restants (0 à 100 par plugin) et retient le meilleur.
 - Le **ranking** favorise typiquement le nœud qui laisse le plus de **ressources libres** après placement.
 - Les critères avancés de placement relèvent d'autres mécanismes à approfondir : **taints/tolerations, node selectors, node affinity, resource requests/limits**.

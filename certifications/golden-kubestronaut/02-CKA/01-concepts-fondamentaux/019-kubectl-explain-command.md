@@ -4,7 +4,7 @@
 
 ### À quoi ça sert
 
-`kubectl explain` inspecte les types de ressources et leurs champs **depuis le terminal**, sans quitter la ligne de commande. Très utile quand on ne connaît pas le nom complet d'une ressource, son nom court, ou la version d'API exacte.
+`kubectl explain` inspecte les types de ressources et leurs champs **depuis le terminal**, sans quitter la ligne de commande. Très utile quand on ne connaît pas le nom exact d'un champ, son type ou sa place dans le manifeste. Pour trouver le nom d'une ressource, son nom court ou sa version d'API, utiliser `kubectl api-resources`.
 
 > Point clé : `kubectl explain` **lit le schéma OpenAPI exposé par ton API server** → la sortie reflète **ce que ta version de cluster supporte réellement**, pas une doc générique en ligne.
 
@@ -75,13 +75,13 @@ kubectl explain pods --recursive
 
 > **Deux limites importantes** :
 > - `kubectl explain` montre ce que **l'API server expose** : si un champ manque ou diffère de la doc en ligne, vérifier le groupe/la version d'API via `kubectl api-resources` et la version du cluster.
-> - Si ton compte **manque de permissions** sur certains groupes d'API, ou si un **CRD ne publie pas de schéma OpenAPI**, ces ressources/champs **n'apparaîtront pas**.
+> - Si le schéma d'un **CRD ne décrit pas** certains champs (ex. `x-kubernetes-preserve-unknown-fields`), `explain` **ne peut pas les détailler**. Les droits RBAC sur les objets n'entrent pas en jeu : le schéma est lisible par défaut par tout utilisateur authentifié.
 
 ### Mises à jour par rapport à la documentation officielle
 
 Compléments utiles (concepts stables, non couverts par la leçon) :
 
-- **OpenAPI v3 par défaut** : les versions récentes de kubectl s'appuient sur le schéma **OpenAPI v3** du cluster pour `explain` (descriptions plus riches et plus fidèles aux CRD). On peut forcer l'ancien format avec `--output=plaintext-openapiv2` si besoin.
+- **OpenAPI v3 par défaut** : les versions récentes de kubectl s'appuient sur le schéma **OpenAPI v3** du cluster pour `explain` (descriptions plus riches et plus fidèles aux CRD). L'ancien format reste accessible avec `--output=plaintext-openapiv2`, qui est **déprécié**.
 - **Cibler une version d'API** : `kubectl explain <resource> --api-version=<group/version>` permet d'inspecter une version précise (utile quand plusieurs versions coexistent, ex. `autoscaling/v2`).
 - **Alternative orientée exemples** : `kubectl create <resource> --dry-run=client -o yaml` génère un squelette de manifeste réel — complémentaire d'`explain` pour démarrer vite à l'examen.
 - **`kubectl api-versions`** : liste tous les couples `group/version` activés sur le cluster — complément d'`api-resources` quand on cherche la bonne `apiVersion` à mettre dans un manifeste.
@@ -93,12 +93,12 @@ Compléments utiles (concepts stables, non couverts par la leçon) :
 - `kubectl explain` = **documentation vivante du cluster** : elle reflète la version et les CRD de **ton** API server, pas une doc générique.
 - Workflow type : `api-resources` (trouver nom/shortname/apiVersion) → `explain <resource>` → **notation pointée** pour descendre → `--recursive` pour tout voir.
 - **Colonne NAMESPACED** d'`api-resources` = rappel rapide ressource namespacée vs cluster-scoped.
-- Deux pièges : **permissions RBAC** manquantes et **CRD sans schéma OpenAPI** → champs invisibles.
+- Piège : un **CRD au schéma incomplet** → champs non détaillés.
 - **Outil d'examen** : combiné à `--dry-run=client -o yaml`, c'est le duo gagnant pour écrire un manifeste sans erreur de champ.
-- **Nouveautés vs leçon** : **OpenAPI v3** par défaut (fallback `--output=plaintext-openapiv2`) ; `--api-version` pour cibler une version ; `kubectl api-versions` ; `explain` fonctionne sur les **CRD** publiant un schéma.
+- **Nouveautés vs leçon** : **OpenAPI v3** par défaut (`--output=plaintext-openapiv2` déprécié) ; `--api-version` pour cibler une version ; `kubectl api-versions` ; `explain` fonctionne sur les **CRD** publiant un schéma.
 
 ### Liens utiles
 
 - Documentation kubectl officielle : https://kubernetes.io/docs/reference/kubectl/
 - Conventions de l'API Kubernetes : https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md
-- Référence de l'API Kubernetes (ajuster la version) : https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.26/
+- Référence de l'API Kubernetes (ajuster la version) : https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/

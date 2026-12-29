@@ -17,33 +17,34 @@ Le nœud maître contient les composants du **plan de contrôle** (*control plan
 Composants clés :
 
 - **ETCD Cluster** : magasin de données clé-valeur, **hautement disponible**, qui stocke la configuration et l'état de tout le cluster. Il utilise un format clé-valeur simple et un mécanisme de **quorum** pour garantir un stockage fiable et cohérent des données.
-- **Kube Scheduler** (planificateur) : comparable aux **grues portuaires**, il détermine sur quel *worker node* déployer un nouveau conteneur. Il tient compte de la charge actuelle, des besoins en ressources et de contraintes spécifiques comme les **taints, tolerations ou règles d'affinité de nœud** (*node affinity*).
-- **Controllers** (contrôleurs) : tels le personnel du bureau portuaire, ils garantissent que le **nombre souhaité de conteneurs** est en cours d'exécution et gèrent le cycle de vie des nœuds, la réplication des conteneurs et la stabilité du système.
+- **Kube Scheduler** (planificateur) : comparable aux **grues portuaires**, il détermine sur quel nœud placer chaque nouveau **Pod** sans nœud assigné. Il tient compte des **ressources demandées** (*requests*) et de la capacité encore disponible des nœuds, et de contraintes spécifiques comme les **taints, tolerations ou règles d'affinité de nœud** (*node affinity*).
+- **Controllers** (contrôleurs) : tels le personnel du bureau portuaire, ils garantissent que l'**état réel** du cluster converge vers l'**état désiré** : nombre voulu de Pods, cycle de vie des nœuds, etc.
 - **Kube API Server** : **hub central** de communication et de gestion du cluster.
 
-> Le *replication controller* et les autres contrôleurs veillent à ce que le nombre voulu de conteneurs tourne et gèrent les opérations sur les nœuds.
+> Le *replication controller* et les autres contrôleurs veillent à ce que le nombre voulu de Pods tourne et réagissent aux pannes de nœuds.
 
 ### Composants du nœud de travail (Worker Node)
 
 Les *worker nodes* (comparables aux cargos) sont responsables de **l'exécution des applications conteneurisées**. Chaque nœud est piloté par le **Kubelet**, son « capitaine ».
 
-- **Kubelet** : gère le **cycle de vie des conteneurs** sur un nœud individuel. Il reçoit les instructions du Kube API Server pour créer, mettre à jour ou supprimer des conteneurs, et rapporte régulièrement l'état du nœud.
-- **Kube Proxy** : configure les **règles réseau** sur les *worker nodes*, permettant la communication inter-conteneurs entre les nœuds (ex. : un serveur web sur un nœud qui communique avec une base de données sur un autre nœud).
+- **Kubelet** : gère le **cycle de vie des conteneurs** sur un nœud individuel. Il surveille auprès du Kube API Server les Pods assignés à son nœud, s'assure que leurs conteneurs tournent et sont sains, et rapporte régulièrement l'état du nœud.
+- **Kube Proxy** : configure les **règles réseau** sur les nœuds pour implémenter les **Services** (ex. : un serveur web qui joint une base de données via son Service, quel que soit le nœud où elle tourne). La connectivité réseau **entre Pods** est fournie par le **plugin réseau (CNI)**.
+- **Container runtime** : exécute réellement les conteneurs (containerd, CRI-O…).
 
-> Tout le système de contrôle est **conteneurisé**. Quel que soit le moteur utilisé (**Docker, Containerd ou CRI-O**), chaque nœud — y compris les nœuds maîtres avec leurs composants conteneurisés — nécessite un **moteur d'exécution de conteneurs** (*container runtime*) compatible.
+> Les composants du plan de contrôle peuvent tourner **en conteneurs** (cas de kubeadm, via des *static pods*) ou comme **services système**. Tout nœud qui exécute des Pods — y compris un nœud du plan de contrôle monté avec kubeadm — nécessite un **container runtime** compatible **CRI** (containerd, CRI-O, ou Docker Engine via **cri-dockerd**).
 
 ### Résumé de l'architecture
 
 | Catégorie de composant | Composants clés | Description |
 | ---------------------- | --------------- | ----------- |
 | **Master Node** | etcd, Kube Scheduler, Controllers, Kube API Server | Contrôle et gestion centralisés de l'ensemble du cluster. |
-| **Worker Node** | Kubelet, Kube Proxy | Gestion du cycle de vie des conteneurs et communication réseau entre les services. |
+| **Worker Node** | Kubelet, Kube Proxy, container runtime | Exécution des Pods et règles réseau des Services. |
 
 La **séparation claire** et la **coordination** entre nœuds maîtres et nœuds de travail sont fondamentales dans la capacité de Kubernetes à automatiser et rationaliser l'orchestration des conteneurs.
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Terminologie** : la documentation officielle ne parle plus de *master node* mais de **nœud du plan de contrôle** (*control plane node*). Le label et le taint `node-role.kubernetes.io/master` ont été **supprimés** de kubeadm (v1.25) au profit de `node-role.kubernetes.io/control-plane`.
+- **Terminologie** : la documentation officielle ne parle plus de *master node* mais de **nœud du plan de contrôle** (*control plane node*). Le label (v1.24) puis le taint (v1.25) `node-role.kubernetes.io/master` ont été **supprimés** de kubeadm au profit de `node-role.kubernetes.io/control-plane`.
 - **Docker n'est plus un runtime direct** : depuis la v1.24 (suppression du *dockershim*), le kubelet ne parle qu'à un runtime **compatible CRI** (containerd, CRI-O). Docker Engine reste utilisable uniquement via l'adaptateur externe **cri-dockerd**.
 - **cloud-controller-manager** : composant optionnel du plan de contrôle (absent de la leçon) qui contient la logique propre au fournisseur cloud (nœuds, routes, load balancers).
 - **Kube Proxy est optionnel** : certains plugins réseau (CNI) le remplacent entièrement (ex. Cilium en mode *kube-proxy replacement*).
@@ -57,9 +58,9 @@ La **séparation claire** et la **coordination** entre nœuds maîtres et nœuds
 - **Scheduler** = *où* placer un pod (ressources, taints/tolerations, affinité).
 - **Controllers** = maintien de l'état désiré (réplication, cycle de vie des nœuds).
 - **API Server** = point d'entrée unique de toute communication du cluster.
-- **Kubelet** = agent sur chaque nœud qui exécute réellement les conteneurs.
-- **Kube Proxy** = réseau et communication entre conteneurs/nœuds.
-- Un **container runtime** (Docker / Containerd / CRI-O) est requis sur **tous** les nœuds.
+- **Kubelet** = agent sur chaque nœud qui fait exécuter les conteneurs des Pods par le container runtime.
+- **Kube Proxy** = règles réseau des **Services** (le réseau entre Pods relève du plugin CNI).
+- Un **container runtime** compatible CRI (containerd, CRI-O, ou Docker Engine via cri-dockerd) est requis sur **tous** les nœuds qui exécutent des Pods.
 
 ### Liens utiles:
 

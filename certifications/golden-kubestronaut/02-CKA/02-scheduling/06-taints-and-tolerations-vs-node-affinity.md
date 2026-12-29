@@ -110,7 +110,7 @@ Compléments utiles (concepts stables, non couverts par la leçon) :
 
 - **Clé de taint sans valeur** : on peut simplifier avec `operator: Exists` côté toleration et un taint sans valeur (`kubectl taint nodes node-blue dedicated=:NoSchedule` ou juste une clé) — pratique quand seule l'appartenance compte.
 - **Attention `NoSchedule` ≠ éviction** : avec `NoSchedule`, les Pods **déjà présents** (sans toleration) **restent**. Pour vraiment vider un nœud lors de la mise en place de la dédicace, utiliser `NoExecute` (évince les non-tolérants) — à manier avec prudence.
-- **Alternative managée : `ExtendedResourceToleration` + device plugins** : pour les nœuds à ressources spéciales (GPU), le combo classique reste taint + toleration, mais l'admission controller `ExtendedResourceToleration` ajoute **automatiquement** les tolerations aux Pods demandant la ressource étendue → moins de YAML manuel.
+- **Alternative managée : `ExtendedResourceToleration` + device plugins** : pour les nœuds à ressources spéciales (GPU), le combo classique reste taint + toleration, mais l'admission controller `ExtendedResourceToleration` (à activer explicitement) ajoute **automatiquement** les tolerations aux Pods demandant la ressource étendue, si le taint du nœud a pour **clé le nom de cette ressource** (ex. `nvidia.com/gpu`) → moins de YAML manuel.
 - **Pod anti-affinity** : pour l'exclusivité **entre Pods** (pas entre Pod et nœud) — par ex. « un seul Pod de cette app par nœud » — c'est la **pod anti-affinity** (`topologyKey: kubernetes.io/hostname`), complémentaire de ce chapitre.
 - **Vraie isolation multi-tenant ?** : rappel important — taints/tolerations et affinity sont des **contrôles de scheduling**, **pas de la sécurité**. Pour empêcher réellement une équipe d'utiliser des nœuds, il faut des mécanismes de **politique/admission** (RBAC, `PodNodeSelector` admission plugin, quotas, Kyverno/Gatekeeper), pas seulement des taints.
 - **`preferred` pour la souplesse** : si l'exclusivité stricte n'est pas requise, `preferredDuringSchedulingIgnoredDuringExecution` (pondéré) donne une préférence sans bloquer le scheduling — mais **pas d'exclusivité**.
@@ -120,7 +120,7 @@ Compléments utiles (concepts stables, non couverts par la leçon) :
 - **Problème des nœuds dédiés** = deux besoins distincts : *nos Pods ne vont que là* (affinity) **et** *les autres Pods n'y vont pas* (taint).
 - **Taints/tolerations seuls** : repoussent les autres, mais **ne retiennent pas** nos Pods (ils peuvent partir ailleurs).
 - **Node affinity seule** : retient nos Pods, mais **n'écarte pas** les autres.
-- **La combinaison des deux = la seule façon** d'obtenir un nœud **exclusif/dédié**. Réflexe d'examen à mémoriser.
+- **La combinaison des deux = la méthode de référence** pour obtenir un nœud **exclusif/dédié**. Réflexe d'examen à mémoriser.
 - **Mémo** : affinity **attire**, taint **repousse**.
 - **Nouveautés vs leçon** : `NoSchedule` n'évince pas les Pods déjà là (sinon `NoExecute`) ; `ExtendedResourceToleration` auto-ajoute des tolerations (GPU) ; **pod anti-affinity** pour l'exclusivité entre Pods ; pour une vraie **isolation** multi-tenant, recourir à RBAC/admission, pas aux seuls taints.
 

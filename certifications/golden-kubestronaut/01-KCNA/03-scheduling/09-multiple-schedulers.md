@@ -55,7 +55,7 @@ metadata:
 spec:
   containers:
     - name: kube-scheduler
-      image: registry.k8s.io/kube-scheduler:v1.38.0
+      image: registry.k8s.io/kube-scheduler:v1.37.4
       command:
         - kube-scheduler
         - --config=/etc/kubernetes/my-scheduler-config.yaml

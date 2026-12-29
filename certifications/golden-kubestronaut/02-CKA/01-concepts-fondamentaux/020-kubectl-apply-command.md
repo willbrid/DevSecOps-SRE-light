@@ -52,7 +52,7 @@ Le snapshot last-applied permet de savoir si un champ du live a été **introdui
 
 **Exemple — retirer un label `type` localement** : si le live contient encore `type: front-end-service` et que ce label était dans le last-applied mais plus dans ton manifeste, `apply` le **supprime** du live.
 
-> Ce comportement est **spécifique à `kubectl apply`** : `kubectl create` et `kubectl replace` **ne posent pas** l'annotation last-applied (sauf à le reproduire manuellement).
+> Ce comportement est **spécifique à `kubectl apply`** : `kubectl create` et `kubectl replace` **ne posent pas** l'annotation last-applied, sauf avec l'option `--save-config`.
 
 ### Notes pratiques
 
@@ -64,7 +64,7 @@ Le snapshot last-applied permet de savoir si un champ du live a été **introdui
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Server-Side Apply est désormais la référence** : SSA est **GA depuis la v1.22** et devient le mécanisme recommandé. Au lieu de l'annotation `last-applied-configuration` (lue côté client), le serveur suit la propriété de chaque champ via **`managedFields`** (quel *field manager* possède quel champ). Avantages : gestion propre du **multi-acteurs**, détection et résolution des **conflits**.
+- **Server-Side Apply (SSA)** est **GA depuis la v1.22**. Il s'active avec `--server-side` ; `kubectl apply` reste côté client par défaut. Au lieu de l'annotation `last-applied-configuration` (lue côté client), le serveur suit la propriété de chaque champ via **`managedFields`** (quel *field manager* possède quel champ). Avantages : gestion propre du **multi-acteurs**, détection et résolution des **conflits**.
   ```bash
   kubectl apply -f nginx.yaml --server-side
   kubectl apply -f nginx.yaml --server-side --field-manager=my-ci --force-conflicts
@@ -73,18 +73,17 @@ Le snapshot last-applied permet de savoir si un champ du live a été **introdui
 - **Migration douce** : Kubernetes gère la transition de l'annotation vers les `managedFields` ; sur les objets déjà gérés en client-side, le premier `--server-side` reprend proprement la propriété.
 - **Inspecter la propriété** : `kubectl get pod myapp-pod -o yaml --show-managed-fields` révèle quel manager possède quels champs — utile pour diagnostiquer un conflit.
 - **Prévisualiser avant d'appliquer** : `kubectl diff -f nginx.yaml` montre exactement le patch que `apply` produirait (vaut aussi en SSA avec `--server-side`).
-- **Direction générale** : à terme, la communauté pousse SSA comme **défaut**, et l'annotation last-applied est appelée à devenir un mécanisme hérité.
 
 ### À retenir
 
 - `kubectl apply` = **three-way merge** : **local** (ce que tu veux) + **last-applied** (ce que tu voulais avant) + **live** (ce qui tourne) → **patch minimal**.
 - Le **last-applied** sert à distinguer une **suppression voulue** (champ retiré du local) d'un champ ajouté par **un autre acteur** (laissé tranquille).
-- Annotation clé : `kubectl.kubernetes.io/last-applied-configuration` — posée **seulement** par `apply`, pas par `create`/`replace`.
+- Annotation clé : `kubectl.kubernetes.io/last-applied-configuration` — posée par `apply` (et par `create`/`replace` seulement avec `--save-config`).
 - **Piège majeur** : mélanger `apply` et `edit`/`patch` sur les mêmes champs → suppressions/écrasements surprises.
-- **Nouveautés vs leçon** : **Server-Side Apply (GA 1.22)** avec **`managedFields`** remplace le merge côté client ; conflits gérés (`--force-conflicts`) ; `--show-managed-fields` pour voir la propriété ; `kubectl diff` pour prévisualiser.
+- **Nouveautés vs leçon** : **Server-Side Apply (GA 1.22)** avec **`managedFields`**, alternative au merge côté client ; conflits gérés (`--force-conflicts`) ; `--show-managed-fields` pour voir la propriété ; `kubectl diff` pour prévisualiser.
 
 ### Liens utiles
 
 - Référence `kubectl apply` : https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#apply
-- Three-way merge / gestion des objets : https://kubernetes.io/docs/reference/using-api/object-management-kubectl/
+- Three-way merge / gestion déclarative des objets : https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/
 - Server-Side Apply : https://kubernetes.io/docs/reference/using-api/server-side-apply/

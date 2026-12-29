@@ -97,14 +97,14 @@ curl http://192.168.1.2:30008   # → page nginx
 - **Un 4e type existe : ExternalName** (mappe le Service vers un nom DNS externe via un enregistrement CNAME, sans proxy ni selector). La documentation officielle compte **4 types** : `ClusterIP`, `NodePort`, `LoadBalancer`, `ExternalName`. Le Service **Headless** (`clusterIP: None`, qui renvoie directement les IP des Pods, utile pour les StatefulSets) n'est **pas un type** à part : c'est une variante de `ClusterIP`.
 - **`trafficDistribution`** (routage *topology-aware*, moderne) : `PreferSameZone` garde le trafic dans la zone du client quand un Pod y est disponible, et retombe sur l'ensemble du cluster sinon. `PreferSameNode` (GA en v1.35) privilégie un endpoint du **même nœud**. `PreferClose` est un **alias déprécié** de `PreferSameZone`, conservé pour compatibilité. C'est l'approche recommandée à la place des anciennes *Topology Aware Hints*.
 - **3 backends de proxy sous Linux** : **iptables** (défaut en v1.38), **nftables** (GA en v1.33, noyau ≥ 5.13, futur défaut) et **IPVS** (**déprécié** depuis la v1.35, désactivé par défaut en v1.40, supprimé en v1.43). Le mode `userspace` a été supprimé en v1.26.
-- **`internalTrafficPolicy` / `externalTrafficPolicy`** : réglables sur `Local` pour ne router que vers les Pods du **nœud local** (préserve l'IP source du client, réduit les sauts réseau).
+- **`internalTrafficPolicy` / `externalTrafficPolicy`** : réglables sur `Local` pour ne router que vers les Pods du **nœud local**, ce qui réduit les sauts réseau. `externalTrafficPolicy: Local` préserve en plus l'IP source du client. Sans endpoint local, le trafic est abandonné.
 - **EndpointSlices** : les `Endpoints` classiques sont remplacés en interne par les **EndpointSlices** (plus scalables). L'API **`Endpoints` est dépréciée depuis la v1.33** : elle reste utilisable, mais affiche un avertissement. À l'inspection, préférer `kubectl get endpointslices` à `kubectl get endpoints`.
 - **LoadBalancer sur site** : sans fournisseur cloud, `EXTERNAL-IP` reste `<pending>` tant qu'aucune implémentation (ex. MetalLB) n'est installée. Le champ `spec.loadBalancerIP` est **déprécié** (utiliser les annotations du fournisseur). `spec.loadBalancerClass` permet de choisir l'implémentation.
 
 ### À retenir
 
 - **Service = endpoint stable** devant des Pods éphémères ; découverte par **label selector**, endpoints mis à jour automatiquement.
-- **3 types de base** : **ClusterIP** (interne, défaut) ⊂ **NodePort** (port statique sur chaque nœud) ⊂ **LoadBalancer** (LB cloud). Chaque niveau **englobe** le précédent (NodePort crée un ClusterIP, LoadBalancer crée un NodePort).
+- **3 types de base** : **ClusterIP** (interne, défaut) ⊂ **NodePort** (port statique sur chaque nœud) ⊂ **LoadBalancer** (LB cloud). Chaque niveau **englobe** le précédent (NodePort crée un ClusterIP ; LoadBalancer alloue aussi un NodePort par défaut, sauf avec `allocateLoadBalancerNodePorts: false`).
 - **Trio de ports NodePort** (piège d'examen) : `targetPort` (Pod) ← `port` (Service) ← `nodePort` (Nœud, `30000-32767`). Seul `port` est obligatoire.
 - Load balancing selon kube-proxy : **iptables** (probabiliste, défaut) vs **IPVS** (algorithmes, déprécié) — et désormais **nftables** (recommandé).
 - **Sticky sessions** : `sessionAffinity: ClientIP`.
@@ -113,5 +113,5 @@ curl http://192.168.1.2:30008   # → page nginx
 ### Liens utiles
 
 - Services (doc Kubernetes) : https://kubernetes.io/docs/concepts/services-networking/service/
-- Modes de kube-proxy (iptables vs IPVS) : https://kubernetes.io/docs/concepts/services-networking/service/#virtual-ips-and-kube-proxy
+- Modes de kube-proxy (iptables, nftables, IPVS) : https://kubernetes.io/docs/reference/networking/virtual-ips/
 - Détails NodePort et plages de ports : https://kubernetes.io/docs/concepts/services-networking/service/#nodeport

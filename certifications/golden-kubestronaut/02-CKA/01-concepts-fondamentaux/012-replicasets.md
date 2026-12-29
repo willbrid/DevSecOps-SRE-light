@@ -93,9 +93,9 @@ kubectl get pods
 
 - Les **labels** = paires clé/valeur attachées aux objets, pour le **regroupement** et la **sélection**.
 - Le ReplicaSet utilise **`spec.selector.matchLabels`** pour choisir et gérer les pods.
-- Si des pods correspondant au selector **existent déjà** à la création, le ReplicaSet les **adopte** au lieu d'en créer de nouveaux. Si un pod adopté échoue ensuite, il est recréé via `spec.template`.
+- Si des pods correspondant au selector **existent déjà** à la création, et n'appartiennent à **aucun autre controller**, le ReplicaSet les **adopte** et ne crée que les pods manquants (ou supprime l'excédent). Si un pod adopté disparaît ensuite, un remplaçant est créé via `spec.template`.
 
-> **Erreur fréquente** : si `spec.selector` ne correspond **pas** exactement à `spec.template.metadata.labels`, le ReplicaSet ne gère pas les pods attendus et peut renvoyer des erreurs de validation. **Aligner ces labels exactement.**
+> **Erreur fréquente** : si `spec.selector` ne correspond **pas** aux labels de `spec.template.metadata.labels`, l'API **rejette** le ReplicaSet. Le template peut porter des labels **supplémentaires**, mais doit satisfaire tout le selector.
 
 ### Scaler un ReplicaSet
 
@@ -138,12 +138,12 @@ Pour un scaling **automatique** basé sur des métriques → **Horizontal Pod Au
 - **`spec.selector` est immuable** en `apps/v1` : on ne peut plus le modifier après création.
 - **Ordre de suppression lors d'un scale-down** : le contrôleur supprime d'abord les Pods en attente ou non prêts. L'annotation **`controller.kubernetes.io/pod-deletion-cost`** permet d'influencer ce choix.
 - **Adoption** : un Pod adopté reçoit une **`ownerReference`** vers le ReplicaSet (visible avec `kubectl get pod -o yaml`).
-- **HPA** : utiliser l'API **`autoscaling/v2`** (les versions `v2beta1`/`v2beta2` ont été supprimées). L'HPA nécessite **metrics-server**. Commande rapide : `kubectl autoscale rs myapp-replicaset --min=3 --max=10 --cpu-percent=80`.
+- **HPA** : utiliser l'API **`autoscaling/v2`** (les versions `v2beta1`/`v2beta2` ont été supprimées). Pour le CPU et la mémoire, l'HPA nécessite l'API de métriques, généralement fournie par **metrics-server**. Commande rapide : `kubectl autoscale rs myapp-replicaset --min=3 --max=10 --cpu=80%` (`--cpu-percent` est déprécié ; avec un kubectl plus ancien qui ne connaît pas `--cpu`, utiliser `--cpu-percent=80`).
 
 ### À retenir
 
 - **RC et ReplicaSet** garantissent tous deux un **nombre désiré de réplicas** ; le **ReplicaSet (`apps/v1`)** est le choix moderne et **exige un `selector`**.
-- **Règle d'or** : `spec.selector.matchLabels` **doit** correspondre à `spec.template.metadata.labels` (sinon : pods non gérés / erreurs).
+- **Règle d'or** : `spec.selector.matchLabels` **doit** correspondre à `spec.template.metadata.labels` (sinon : rejet par l'API).
 - `spec.template` est **toujours requis**, même en cas d'adoption de pods existants (pour recréer les remplaçants).
 - L'**adoption** de pods existants par le selector est à double tranchant : choisir les labels **intentionnellement** pour éviter une adoption accidentelle.
 - **Différence RC → RS** : `v1`/`ReplicationController` **sans** selector obligatoire → `apps/v1`/`ReplicaSet` **avec** selector obligatoire et sélection plus riche.
@@ -152,6 +152,6 @@ Pour un scaling **automatique** basé sur des métriques → **Horizontal Pod Au
 
 ### Liens utiles
 
-- Controllers (concepts Kubernetes) : https://kubernetes.io/docs/concepts/overview/controllers/
+- Controllers (concepts Kubernetes) : https://kubernetes.io/docs/concepts/architecture/controller/
 - Labels et Selectors : https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
 - Horizontal Pod Autoscaler (HPA) : https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/

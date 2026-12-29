@@ -4,7 +4,7 @@
 
 ### Les 4 champs de premier niveau
 
-Kubernetes définit ses objets (Pods, ReplicaSets, Deployments, Services…) via des fichiers YAML qui suivent **toujours** la même structure, avec **4 propriétés obligatoires** :
+Kubernetes définit ses objets (Pods, ReplicaSets, Deployments, Services…) via des fichiers YAML de structure commune. Pour la plupart d'entre eux, on y trouve **4 propriétés** :
 
 ```yaml
 apiVersion:
@@ -12,6 +12,8 @@ kind:
 metadata:
 spec:
 ```
+
+> `apiVersion`, `kind` et `metadata` sont présents dans tous les manifestes. Quelques objets n'ont **pas** de `spec` : par exemple ConfigMap et Secret (`data`) ou Role (`rules`).
 
 1. **apiVersion** — version de l'API Kubernetes utilisée. Pour un Pod : **`v1`**. D'autres objets utilisent d'autres versions (ex. `apps/v1` pour un Deployment/ReplicaSet).
 
@@ -77,7 +79,7 @@ vim pod.yaml
 - **metadata** : dictionnaire avec le **nom** et les **labels** (pour le regroupement).
 - **spec** : spécifications du Pod, dont la **liste des containers**.
 
-> Respecter l'indentation : **2 espaces par niveau**, **jamais de tabulations** — un mauvais alignement provoque des erreurs.
+> Respecter l'indentation : **2 espaces par niveau** (convention), **jamais de tabulations** — un mauvais alignement provoque des erreurs.
 
 Exemple complet (Pod mono-conteneur, image `nginx`) :
 ```yaml
@@ -149,7 +151,7 @@ kubectl expose pod nginx --port 80 --type NodePort
 
 ### À retenir
 
-- **4 champs racine obligatoires** dans tout manifeste : **`apiVersion`, `kind`, `metadata`, `spec`** (à mémoriser absolument).
+- **4 champs racine** d'un manifeste de Pod, comme de la plupart des objets : **`apiVersion`, `kind`, `metadata`, `spec`** (à mémoriser absolument).
 - Pour un **Pod** : `apiVersion: v1` et `kind: Pod`.
 - `metadata` et `spec` sont des **dictionnaires** ; `containers` est un **tableau** (chaque item commence par `-`, avec au minimum `name` + `image`).
 - **L'indentation en YAML est signifiante** : une erreur d'indentation casse le fichier.
@@ -159,7 +161,7 @@ kubectl expose pod nginx --port 80 --type NodePort
 - **Trio de vérification** : `kubectl get pods` (liste/statut) → `kubectl describe pod <nom>` (détails + Events) pour le débogage.
 - Les **Events** dans `describe` racontent le cycle : *Scheduled → Pulling → Pulled → Created → Started*.
 - Créer un Pod par **fichier YAML** offre plus de **contrôle et de reproductibilité** que `kubectl run` (bonne pratique).
-- **Indentation stricte** : 2 espaces, **jamais de tabs** ; `kind` est **sensible à la casse** (`Pod`, pas `pod`).
+- **Indentation cohérente** : 2 espaces par convention, **jamais de tabs** ; `kind` est **sensible à la casse** (`Pod`, pas `pod`).
 - **`create` vs `apply`** : les deux créent le Pod ; **`apply`** est **déclaratif** (crée *ou* met à jour) → à privilégier pour un workflow versionné.
 - Cycle de démarrage observable : statut `ContainerCreating` → `Running`, colonne `READY` passant de `0/1` à `1/1`.
 - `kubectl describe pod <nom>` = l'outil de **diagnostic** : Conditions, Events et assignation de nœud.

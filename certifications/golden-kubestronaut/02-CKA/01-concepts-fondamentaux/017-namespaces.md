@@ -6,7 +6,7 @@
 
 Deux garçons s'appellent Mark. Pour les distinguer, on utilise le nom de famille : **Mark Smith** et **Mark Williams**, chacun vivant dans une maison différente. **Dans** une maison, le prénom « Mark » suffit (le contexte est clair) ; **depuis l'extérieur**, on utilise le nom complet.
 
-En Kubernetes, un **namespace = une maison** : il fournit un **scope de noms**, une **isolation** des ressources, et ses propres **politiques et quotas**. Les objets (Pods, Deployments, Services) sont créés **dans** un namespace. Sans précision, Kubernetes les place dans le namespace **`default`**.
+En Kubernetes, un **namespace = une maison** : il fournit un **scope de noms**, un **regroupement isolé** de ressources, et ses propres **politiques et quotas**. Cette isolation est **logique** : sans NetworkPolicy, les Pods de namespaces différents peuvent communiquer. Les objets (Pods, Deployments, Services) sont créés **dans** un namespace. Sans précision, Kubernetes les place dans le namespace **`default`**.
 
 ### Namespaces intégrés
 
@@ -14,7 +14,8 @@ En Kubernetes, un **namespace = une maison** : il fournit un **scope de noms**, 
 | --------- | ---- | --------------- |
 | `default` | Namespace par défaut pour les ressources utilisateur | Pods, Deployments, Services créés sans namespace explicite |
 | `kube-system` | Composants système et add-ons du cluster | DNS, réseau, kube-proxy, controllers |
-| `kube-public` | Namespace lisible publiquement (ressources cluster-wide) | Infos du cluster visibles par tous (rarement utilisé) |
+| `kube-public` | Namespace lisible par **tous** les clients, même non authentifiés (convention) | Infos du cluster visibles par tous (rarement utilisé) |
+| `kube-node-lease` | Heartbeats des nœuds | Un objet **Lease** par nœud, renouvelé par le kubelet |
 
 > Ne pas modifier/supprimer les ressources de `kube-system` sans en comprendre pleinement les conséquences → risque de **déstabiliser le cluster**.
 
@@ -27,7 +28,7 @@ En Kubernetes, un **namespace = une maison** : il fournit un **scope de noms**, 
 ### DNS et découverte de services inter-namespaces
 
 - **Même namespace** : un Pod joint un Service par son **nom court** (`db-service`).
-- **Autre namespace** : utiliser le **FQDN** :
+- **Autre namespace** : préciser au moins le namespace (`db-service.dev`), ou utiliser le **FQDN** :
   ```text
   name.namespace.svc.cluster.local
   ```
@@ -51,8 +52,9 @@ kubectl get pods --all-namespaces         # tous les namespaces (-A)
 **Créer dans un namespace** — soit via `metadata.namespace` dans le manifeste, soit via `--namespace` en CLI :
 ```bash
 kubectl apply -f pod-definition.yml                   # namespace pris dans le manifeste
-kubectl apply -f pod-definition.yml --namespace=dev   # override en CLI
+kubectl apply -f pod-definition.yml --namespace=dev   # si le manifeste ne précise pas de namespace
 ```
+> Si le manifeste contient un `metadata.namespace` **différent** de `--namespace`, kubectl renvoie une **erreur** : l'option ne remplace pas la valeur du manifeste.
 
 ```yaml
 apiVersion: v1
@@ -118,7 +120,7 @@ spec:
 | Pods d'un namespace | `kubectl get pods -n kube-system` |
 | Tous les namespaces | `kubectl get pods --all-namespaces` |
 | Créer un namespace | `kubectl create namespace dev` |
-| Appliquer un manifeste à un namespace | `kubectl apply -f resource.yaml --namespace=dev` |
+| Appliquer un manifeste (sans `metadata.namespace`) à un namespace | `kubectl apply -f resource.yaml --namespace=dev` |
 | Namespace par défaut du contexte | `kubectl config set-context $(kubectl config current-context) --namespace=dev` |
 
 ### Mises à jour par rapport à la documentation officielle
@@ -133,7 +135,7 @@ spec:
 ### À retenir
 
 - **Namespace = scope de noms + isolation + politiques/quotas** ; sans précision → `default`.
-- **3 namespaces système** : `default`, `kube-system` (ne pas toucher), `kube-public`.
+- **4 namespaces initiaux** : `default`, `kube-system` (ne pas toucher), `kube-public`, `kube-node-lease`.
 - **DNS** : nom court dans le même namespace, sinon FQDN `name.namespace.svc.cluster.local`.
 - Cibler un namespace : `-n/--namespace` en CLI **ou** `metadata.namespace` dans le manifeste ; `-A` pour tous.
 - **ResourceQuota** (total du namespace) + **LimitRange** (par conteneur) contre les « noisy neighbors ».

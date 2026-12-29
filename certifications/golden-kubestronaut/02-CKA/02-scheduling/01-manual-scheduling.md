@@ -27,7 +27,7 @@ spec:
   - name: nginx
     image: nginx
     ports:
-    - containerPort: 8080
+    - containerPort: 80
   nodeName: node02      # épingle le Pod sur node02
 ```
 
@@ -92,8 +92,8 @@ Sans scheduler qui surveille les Pods non planifiés, un Pod sans `nodeName` **r
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **`nodeName` court-circuite TOUT le scheduler** : taints/tolerations, node affinity, nodeSelector, ressources disponibles — rien n'est vérifié. Conséquence : si le nœud manque de CPU/mémoire ou porte un taint, le **kubelet du nœud peut rejeter le Pod** (statut `OutOfcpu`/`OutOfmemory` ou échec d'admission) au lieu d'un `Pending` propre. Le scheduler, lui, aurait écarté ce nœud.
-- **`nodeName` ignore aussi les scheduling gates** : la fonctionnalité **Pod Scheduling Readiness** (`spec.schedulingGates`, GA en v1.30) permet de retenir un Pod « non prêt à planifier » ; un `nodeName` fixé à la création **contourne** ce garde-fou.
+- **`nodeName` court-circuite le scheduler** : aucun filtrage n'a lieu avant l'assignation, et un taint `NoSchedule` est ignoré. Le **kubelet** du nœud fait ensuite ses propres vérifications : le Pod **échoue** si le nœud manque de CPU/mémoire (`OutOfcpu`/`OutOfmemory`) ou ne satisfait pas son `nodeSelector`/sa node affinity requise, et il est rejeté si un taint **`NoExecute`** n'est pas toléré. Avec le scheduler, le Pod resterait simplement `Pending`. Si le nœud nommé n'existe pas, le Pod ne tourne pas.
+- **`nodeName` est incompatible avec les scheduling gates** : la fonctionnalité **Pod Scheduling Readiness** (`spec.schedulingGates`, GA en v1.30) permet de retenir un Pod « non prêt à planifier » ; l'API **rejette** un Pod créé avec à la fois `nodeName` et des `schedulingGates`.
 - **Alternative moderne à l'épinglage dur** : plutôt que `nodeName`, préférer **`nodeSelector`** (simple) ou **`nodeAffinity`** (`requiredDuringSchedulingIgnoredDuringExecution` pour un placement strict mais toujours validé par le scheduler). On garde les vérifications de ressources/taints tout en contraignant le nœud.
 - **Plusieurs schedulers** : on peut faire tourner un scheduler personnalisé en parallèle et cibler un Pod avec `spec.schedulerName` — intermédiaire entre « tout automatique » et « binding manuel ».
 - **Débogage** : `kubectl get pod <nom> -o wide` (colonne NODE) et surtout `kubectl describe pod <nom>` (section **Events** → messages du scheduler comme `FailedScheduling` avec la raison : ressources, taints, affinité non satisfaite).
@@ -103,7 +103,7 @@ Sans scheduler qui surveille les Pods non planifiés, un Pod sans `nodeName` **r
 - Le scheduler = surveille les Pods **sans `nodeName`** → choisit un nœud → crée un **`Binding`** qui renseigne `nodeName`.
 - **2 méthodes manuelles** : `nodeName` au manifeste (simple, **immuable**) ou **`Binding`** POSTé sur `…/pods/<pod>/binding` (pour un Pod existant, **RBAC requis**).
 - **Sans scheduler**, un Pod sans `nodeName` reste bloqué en **`Pending`**.
-- **Piège clé (update)** : `nodeName` **bypasse toutes les vérifications** (ressources, taints, affinité, scheduling gates) → le kubelet peut rejeter le Pod ; préférer `nodeSelector`/`nodeAffinity` qui gardent ces contrôles.
+- **Piège clé** : `nodeName` **contourne le scheduler** (ressources, taints `NoSchedule`, affinité) → le kubelet peut rejeter le Pod ; préférer `nodeSelector`/`nodeAffinity` qui gardent ces contrôles.
 - En prod, utiliser les primitives de haut niveau + mécanismes de placement du scheduler ; le binding manuel reste un outil de lab/debug.
 - **Diagnostic** : `kubectl describe pod` → Events `FailedScheduling`.
 
@@ -111,5 +111,5 @@ Sans scheduler qui surveille les Pods non planifiés, un Pod sans `nodeName` **r
 
 - Vue d'ensemble du kube-scheduler : https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
 - Assigner des Pods aux nœuds (nodeSelector, affinity) : https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
-- Référence d'API — Binding : https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.26/#binding-v1-core
+- Référence d'API — Binding : https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#binding-v1-core
 - Documentation `kubectl proxy` : https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster/#enabling-unauthenticated-access-to-the-kubernetes-api

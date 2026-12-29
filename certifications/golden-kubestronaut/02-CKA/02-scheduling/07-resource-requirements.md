@@ -24,12 +24,12 @@ spec:
         cpu: "2"
 ```
 
-→ Planifié uniquement sur un nœud ayant **≥ 2 CPU et 4 GiB** dispo au moment du scheduling.
+→ Planifié uniquement sur un nœud ayant **≥ 2 CPU et 4 GiB non encore réservés** par les requests des autres Pods (l'usage réel n'est pas pris en compte).
 
 ### Unités CPU et suffixes mémoire
 
 - **CPU** = en cœurs. `1` = 1 vCPU/cœur ; fractions possibles : `0.1` = `100m` (milli-CPU) ; plus petit incrément = `1m`.
-- **Mémoire** = suffixes **binaires** (`Ki`, `Mi`, `Gi`) ou **décimaux** (`K`, `M`, `G`). `Gi` = 1024³ octets, `G` = 1000³ octets.
+- **Mémoire** = suffixes **binaires** (`Ki`, `Mi`, `Gi`) ou **décimaux** (`k` minuscule, `M`, `G`). Attention à la casse : `400m` de mémoire = 0,4 octet, et non 400 Mo. `Gi` = 1024³ octets, `G` = 1000³ octets.
 
 | Ressource | Notation | Signification |
 | --------- | -------- | ------------- |
@@ -293,7 +293,7 @@ Un ratio `nr_throttled / nr_periods` élevé signale une limit trop basse pour l
 
 #### Et la mémoire ?
 
-Une page mémoire déjà utilisée ne peut pas être « mise en pause » comme un thread. La limit mémoire est donc appliquée **de façon réactive** : si le conteneur cherche à allouer au-delà, le noyau arrête généralement l'un de ses processus (OOM kill). S'il s'agit du **PID 1** et que le conteneur est redémarrable, Kubernetes le redémarre.
+Une page mémoire déjà utilisée ne peut pas être « mise en pause » comme un thread. La limit mémoire est donc appliquée **de façon réactive** : si le conteneur cherche à allouer au-delà, le noyau intervient par un OOM kill. En **cgroup v2**, tous les processus du conteneur sont tués ensemble par défaut (`singleProcessOOMKill: false` dans la configuration du kubelet) ; en cgroup v1, un seul processus est visé. Si le **PID 1** est tué et que le conteneur est redémarrable, Kubernetes le redémarre.
 
 | | CPU | Mémoire |
 | --- | --- | ------- |
@@ -310,7 +310,7 @@ Kubernetes **ne met aucune** request/limit automatiquement (sauf défauts de nam
 | Pattern | Effet | Quand |
 | ------- | ----- | ----- |
 | Ni requests ni limits | Peut tout consommer ; risqué en cluster partagé | Single-tenant/contrôlé |
-| Pas de requests, limits définis | Le scheduler traite souvent request = limit | **Non recommandé** (scheduling surprenant) |
+| Pas de requests, limits définis | Kubernetes copie la limit dans la request (request = limit), sauf défaut de LimitRange | Capacité réservée au maximum : à choisir **en connaissance de cause** |
 | Requests **et** limits | Garanti `request`, bridé au `limit` | Bornes **prévisibles** |
 | Requests, **pas** de limits | Garanti une base, peut **burster** sur la capacité libre | Workloads de confiance (souvent recommandé) |
 
@@ -320,8 +320,8 @@ Kubernetes **ne met aucune** request/limit automatiquement (sauf défauts de nam
 ### Enforcer défauts et contraintes
 
 Deux objets **namespacés** :
-- **LimitRange** : **défauts** + **min/max** par conteneur, évalué **à la création** du Pod (nouveaux objets seulement).
-- **ResourceQuota** : plafonne le **total** du namespace (CPU/mémoire demandés agrégés).
+- **LimitRange** : **défauts** par conteneur + **min/max** par conteneur, Pod ou PersistentVolumeClaim, évalué **à la création** du Pod (nouveaux objets seulement).
+- **ResourceQuota** : plafonne le **total** du namespace (requests et limits CPU/mémoire agrégées, stockage, nombre d'objets).
 
 ```yaml
 apiVersion: v1
@@ -454,8 +454,8 @@ Exemple : un conteneur Burstable demandant 4 GiB sur un nœud de 16 GiB obtient 
 
 - **Les 3 classes de QoS** (essentiel pour l'examen et l'éviction) : voir la section [Les 3 classes de QoS](#les-3-classes-de-qos).
 - **CPU « compressible » vs mémoire « incompressible »** : le vocabulaire officiel. CPU = compressible (throttling, pas de kill) ; mémoire = incompressible (pas de throttling → OOMKill). C'est *la* distinction à retenir.
-- **In-place Pod resize** : activé par défaut depuis la v1.33 (beta), **GA en v1.35**, on peut **modifier requests/limits d'un Pod en marche sans le recréer** (champ `resizePolicy` par conteneur) — une nouveauté majeure par rapport à l'ancien dogme « les ressources d'un Pod sont immuables ».
-- **`ephemeral-storage`** : en plus de `cpu`/`memory`, on peut poser des requests/limits sur le **stockage éphémère** (logs, emptyDir, couche écriture du conteneur) → un conteneur qui dépasse est **évincé**.
+- **In-place Pod resize** : activé par défaut depuis la v1.33 (beta), **GA en v1.35**, on peut **modifier requests/limits d'un Pod en marche sans le recréer** (via la sous-ressource `resize` : `kubectl edit pod <pod> --subresource resize` ; le champ `resizePolicy` indique si le conteneur doit redémarrer) — une nouveauté majeure par rapport à l'ancien dogme « les ressources d'un Pod sont immuables ».
+- **`ephemeral-storage`** : en plus de `cpu`/`memory`, on peut poser des requests/limits sur le **stockage éphémère** (logs, emptyDir, couche écriture du conteneur) → si la limit est dépassée, c'est le **Pod** qui est **évincé**.
 - **`maxLimitRequestRatio`** : le LimitRange peut aussi imposer un **ratio max limit/request** (empêche de demander 100m mais plafonner à 16 CPU, par ex.).
 - **ResourceQuota force la cohérence** : si un ResourceQuota impose `requests.cpu`/`limits.memory`, **tout Pod sans ces valeurs est rejeté** à l'admission — sauf si un LimitRange fournit des défauts. D'où l'intérêt de combiner les deux.
 - **Extended/scalar resources** : on peut demander des ressources personnalisées (GPU : `nvidia.com/gpu`) de la même manière ; pour celles-ci, request = limit obligatoirement.

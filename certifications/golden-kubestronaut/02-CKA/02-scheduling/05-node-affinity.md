@@ -63,9 +63,9 @@ La node affinity agit sur deux étapes : le **scheduling** (placement) et l'**ex
 | `requiredDuringSchedulingIgnoredDuringExecution` | Règle **ferme** ; Pod non planifié si aucun nœud ne matche | Un changement de labels cassant la règle est **ignoré** ; le Pod **n'est pas évincé** |
 | `preferredDuringSchedulingIgnoredDuringExecution` | **Préférence** ; le scheduler essaie mais peut placer ailleurs si nécessaire | Idem — **pas d'éviction** automatique |
 
-- Type **futur proposé** : `requiredDuringSchedulingRequiredDuringExecution`, qui **évincerait** aussi les Pods si les labels du nœud cessent de satisfaire la règle.
+- Il n'existe **pas** de type `requiredDuringSchedulingRequiredDuringExecution`, qui évincerait les Pods si les labels du nœud cessaient de satisfaire la règle.
 
-> Une affinity `required*` peut **empêcher définitivement** un Pod d'être planifié si aucun nœud ne correspond. À réserver aux placements **obligatoires**.
+> Une affinity `required*` laisse un Pod **`Pending`** tant qu'aucun nœud ne correspond. À réserver aux placements **obligatoires**.
 
 **Si les labels changent après scheduling ?** Avec les types `*IgnoredDuringExecution` actuels, l'affinity n'est appliquée **qu'au scheduling** : une fois le Pod lancé, changer les labels du nœud **ne provoque pas** d'éviction.
 
@@ -81,10 +81,10 @@ Compléments utiles (concepts stables, non couverts par la leçon) :
         matchExpressions:
           - {key: size, operator: In, values: [Large]}
   ```
-- **`RequiredDuringExecution` toujours non livré** : début 2026, le type qui évincerait un Pod en cas de changement de labels **n'existe toujours pas** en stable — ne pas compter dessus pour une « enforcement continue ».
-- **`matchFields`** : en plus de `matchExpressions` (sur les labels), on peut matcher sur des **champs** du nœud via `matchFields` (ex. `metadata.name`) — utile pour cibler un nœud par son nom.
+- **Pas de `RequiredDuringExecution`** en v1.38 : l'affinity n'offre pas d'application continue après le placement. Pour évincer des Pods en cours d'exécution, utiliser un taint **`NoExecute`**.
+- **`matchFields`** : en plus de `matchExpressions` (sur les labels), on peut matcher sur un **champ** du nœud via `matchFields` (`metadata.name`) — utile pour cibler un nœud par son nom.
 - **Combiner affinity + taints/tolerations** (le point le plus important en prod) : l'affinity **attire** un Pod vers un nœud, mais **n'empêche pas** les autres Pods d'y venir. Pour **réserver** réellement un nœud : affinity (attirer les bons Pods) **+** taint sur le nœud (repousser les autres).
-- **`nodeName` reste le court-circuit brutal** : rappel du chapitre scheduling — `nodeName` bypasse l'affinity et toutes les vérifications ; l'affinity, elle, passe par le scheduler.
+- **`nodeName` reste le court-circuit brutal** : rappel du chapitre scheduling — `nodeName` contourne le scheduler ; l'affinity, elle, passe par le scheduler.
 - **Alternative/complément** : **Pod affinity/anti-affinity** (placer selon la présence d'**autres Pods**, pas selon les labels de nœuds) et **topology spread constraints** (répartir pour la haute dispo) sont les briques voisines à connaître.
 
 ### Quelques commandes utiles sur les noeuds
@@ -96,7 +96,7 @@ kubectl describe node node01 | sed -n '/Labels:/,/Annotations:/p'
 
 kubectl get node node01 -o json | jq '.metadata.labels | keys | length'
 
-kubectl get node node01 -o jsonpath='{range $k,$v := .metadata.labels}{printf "%s\n" $k}{end}' | grep -c .
+kubectl get node node01 -o go-template='{{range $k, $v := .metadata.labels}}{{println $k}}{{end}}' | grep -c .
 ```
 
 ### À retenir
@@ -106,7 +106,7 @@ kubectl get node node01 -o jsonpath='{range $k,$v := .metadata.labels}{printf "%
 - **Deux types actuels** : `required…` (ferme, Pod bloqué si rien ne matche) et `preferred…` (souple, avec **`weight`**). Les deux sont **`IgnoredDuringExecution`** → pas d'éviction si les labels changent après coup.
 - **Étiqueter les nœuds d'abord** ; cohérence des labels obligatoire.
 - **Piège prod** : l'affinity **attire** mais ne **réserve** pas → combiner avec **taints/tolerations** pour vraiment dédier un nœud.
-- **Nouveautés vs leçon** : `preferred` est **pondéré** (`weight` 1–100) ; `matchFields` (match sur un champ, ex. nom du nœud) ; `RequiredDuringExecution` **toujours pas livré** ; voisins utiles = **pod affinity/anti-affinity** et **topology spread constraints**.
+- **Nouveautés vs leçon** : `preferred` est **pondéré** (`weight` 1–100) ; `matchFields` (match sur un champ, ex. nom du nœud) ; pas de `RequiredDuringExecution` ; voisins utiles = **pod affinity/anti-affinity** et **topology spread constraints**.
 
 ### Liens utiles
 

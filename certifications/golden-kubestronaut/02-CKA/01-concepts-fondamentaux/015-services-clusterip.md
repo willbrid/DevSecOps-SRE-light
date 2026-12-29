@@ -75,7 +75,7 @@ kubectl describe service back-end
 
 ### Mises à jour par rapport à la documentation officielle
 
-- **Le mode `userspace` n'existe plus** : le mode --proxy-mode=userspace a été déprécié il y a une décennie et entièrement supprimé en 1.26. Aujourd'hui, kube-proxy est un générateur de règles : il observe l'API server pour les Services et EndpointSlices, puis programme le noyau — chaînes iptables, tables IPVS, ou désormais sets nftables — et sort du chemin des données.
+- **Le mode `userspace` n'existe plus** : `--proxy-mode=userspace` a été entièrement supprimé en v1.26. Aujourd'hui, kube-proxy est un générateur de règles : il observe l'API server pour les Services et EndpointSlices, puis programme le noyau — chaînes iptables, tables IPVS, ou désormais sets nftables — et sort du chemin des données.
 - **Nouveau mode `nftables`** (le plus moderne) : le mode nftables est GA depuis la v1.33 et nécessite un noyau Linux 5.13 ou plus récent. Quand aucun mode n'est défini, kube-proxy utilise le défaut recommandé, qui est iptables en v1.38 (dernière version, décembre 2026), et la documentation indique qu'une future version fera de nftables le défaut.
 - **IPVS en voie de disparition** : le mode ipvs de kube-proxy est déprécié depuis la v1.35 (KEP-5495) — désactivé par défaut en v1.40 et supprimé en v1.43 ; le remplacement recommandé est le mode nftables. Si vous êtes en Kubernetes 1.36+ avec un noyau 5.13+ et le mode ipvs, Kubernetes recommande de passer au mode nftables de kube-proxy.
 - **Conseil pratique** : définir le mode explicitement sur chaque cluster, pour qu'une mise à niveau ne change pas le backend sans que vous le remarquiez.
