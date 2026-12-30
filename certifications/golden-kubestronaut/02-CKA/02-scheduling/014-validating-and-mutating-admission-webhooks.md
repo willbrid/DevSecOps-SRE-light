@@ -109,6 +109,130 @@ Champs clés : `clientConfig.service` (namespace + nom), `caBundle` (CA en base6
 - **Alternative sans serveur** : pour la **validation**, la **`ValidatingAdmissionPolicy`** (CEL, GA 1.30) évite de déployer/maintenir un serveur + TLS ; son pendant **MutatingAdmissionPolicy** (CEL) couvre une partie des besoins de mutation. À privilégier quand la logique s'exprime en CEL.
 - **JSONPatch vs `application/apply-patch`** : le patch d'un mutating webhook est bien du **JSONPatch** (RFC 6902) encodé en Base64 — inchangé ; côté `kubectl`, le Server-Side Apply est un mécanisme distinct et sans rapport avec la réponse du webhook.
 
+### Cas pratiques
+
+> Déployer un serveur de webhook, enregistrer des configurations **mutating** et **validating**, et vérifier trois comportements : **injecter** des securityContext par défaut, **respecter** les overrides explicites, **rejeter** les configurations contradictoires.
+
+#### Mutating vs Validating
+
+| Type | Rôle | Exemple |
+| ---- | ---- | ------- |
+| **Mutating** | Modifie l'objet avant persistance | `NamespaceAutoProvision` crée le namespace s'il manque |
+| **Validating** | Inspecte l'objet final, accepte/refuse | `NamespaceExists` vérifie qu'il existe |
+
+> **Mutating d'abord, Validating ensuite** : on mute pour ajouter/changer des champs (ex. injecter des paramètres par défaut), puis on valide l'objet **final**.
+
+#### Mise en place
+
+- Namespace** :
+```bash
+kubectl create ns webhook-demo
+```
+
+- Secret TLS** (le serveur sert en HTTPS) :
+```bash
+kubectl create secret tls webhook-server-tls --cert=keys/tls.crt --key=keys/tls.key -n webhook-demo
+```
+
+- Deployment du serveur** (monte le secret TLS dans `/run/secrets/tls`) :
+```yaml
+# extrait clé
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1234
+  containers:
+  - name: server
+    image: stackrox/admission-controller-webhook-demo:latest
+    ports:
+    - containerPort: 8443
+      name: webhook-api
+    volumeMounts:
+    - name: webhook-tls-certs
+      mountPath: /run/secrets/tls
+      readOnly: true
+  volumes:
+  - name: webhook-tls-certs
+    secret:
+      secretName: webhook-server-tls
+```
+
+- port 443 → targetPort webhook-api :
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: webhook-server
+  namespace: webhook-demo
+spec:
+  selector:
+    app: webhook-server
+  ports:
+  - port: 443
+    targetPort: webhook-api
+```
+
+- appel sur `CREATE` de Pod, chemin `/mutate` :
+
+```yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: demo-webhook
+webhooks:
+  - name: webhook-server.webhook-demo.svc
+    clientConfig:
+      service:
+        name: webhook-server
+        namespace: webhook-demo
+        path: "/mutate"
+      caBundle: LS0tLS1CRUdJTiBD...   # CA en base64
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+```
+
+> Le lab enregistre aussi une **ValidatingWebhookConfiguration** (même service) qui refuse les requêtes non conformes.
+
+#### Les 3 comportements du webhook
+
+- **Pas de `securityContext`** → le mutating injecte `runAsNonRoot: true` + `runAsUser: 1234`.
+- **`runAsNonRoot: false` explicite** → autorisé à tourner en root (le webhook **ne remplace pas** une valeur explicite).
+- **Valeurs contradictoires** (`runAsNonRoot: true` + `runAsUser: 0`) → **rejeté** par le validating.
+
+#### Vérification
+
+- un Pod `busybox` sans `securityContext` est créé puis muté :
+```yaml
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1234
+```
+
+- un Pod avec `runAsNonRoot: false` garde sa valeur (pas de surcharge).
+
+- Conflit rejeté** :
+```bash
+kubectl apply -f pod-with-conflict.yaml
+# Error from server: admission webhook "webhook-server.webhook-demo.svc" denied the request:
+# runAsNonRoot specified, but runAsUser set to 0 (the root user)
+```
+
+> Sans webhook, ce Pod serait créé mais bloqué en `CreateContainerConfigError` au démarrage ; **avec** le validating, la **création** est refusée d'emblée — plus tôt, plus clair.
+
+#### Mises à jour par rapport à la documentation officielle
+
+- **Champs v1 à ne pas oublier** : en `admissionregistration.k8s.io/v1`, chaque webhook exige **`admissionReviewVersions`** et **`sideEffects`** (ici `None` — le webhook n'a pas d'effet de bord externe). Penser aussi à **`failurePolicy`** (`Fail` par défaut = fail-closed ; `Ignore` = fail-open) et **`timeoutSeconds`**, non montrés dans l'extrait mais recommandés.
+- **Ne pas se verrouiller** : un `MutatingWebhookConfiguration`/`ValidatingWebhookConfiguration` qui intercepte les Pods de **tous** les namespaces, avec `failurePolicy: Fail`, peut bloquer le control-plane si le serveur tombe. Exclure les namespaces système via **`namespaceSelector`** (ex. label `kubernetes.io/metadata.name notin (kube-system)`).
+- **La mutation via webhook est du JSONPatch** : le serveur de démo renvoie un patch **JSONPatch** base64 + `patchType: JSONPatch` (comme vu dans la leçon précédente) ; l'injection de `securityContext` en est une illustration.
+- **Alternative native pour ce cas précis** : forcer le non-root se fait aussi, **sans serveur de webhook**, avec le **Pod Security Admission** (contrôleur intégré) et le niveau **`restricted`** appliqué par label de namespace (`pod-security.kubernetes.io/enforce=restricted`), qui interdit notamment de tourner en root. Pour des règles plus fines, une **ValidatingAdmissionPolicy (CEL)** évite aussi le serveur externe.
+- **`runAsNonRoot` vs `runAsUser: 0`** : le conflit détecté par le webhook est le même que celui que Kubernetes refuse à l'exécution — `runAsNonRoot: true` impose un UID non nul, incompatible avec `runAsUser: 0`. Le webhook ne fait que le détecter **à l'admission** plutôt qu'au lancement du conteneur.
+- **Image de démo** : `stackrox/admission-controller-webhook-demo` est un exemple pédagogique (projet StackRox) ; en production, on utilise plutôt Kyverno, Gatekeeper/OPA ou un serveur maison maintenu.
+
 ### À retenir
 
 - **Pipeline** : intégrés → **mutating webhooks** → **validating webhooks** → etcd. Les validateurs voient toujours l'objet **muté**.
